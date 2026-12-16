@@ -1,6 +1,6 @@
 # Rowtop
 
-Rowtop mencatat pinjaman pribadi dalam gram emas untuk pencairan dan cicilan USDC di Stellar testnet. Kontrak Soroban mendukung estimasi harga, pengajuan, persetujuan, pencairan, cicilan, dan pelunasan.
+Rowtop mencatat pinjaman pribadi dalam gram emas untuk pencairan dan cicilan USDC di Stellar testnet. Kontrak Soroban mendukung alur pinjaman dari pengajuan sampai lunas, termasuk pembatalan sebelum pencairan dan pengikhlasan setelah pencairan.
 
 ## Build dan test kontrak
 
@@ -25,19 +25,44 @@ WASM dibangun di `target/wasm32v1-none/release/rowtop_contract.wasm`. Fixture SE
 | `accept` | `loan_id: u64` → `()`. Borrower yang tersimpan mengotorisasi perubahan `Proposed` → `Accepted`. Tautan cukup berisi ID; persetujuan tetap memerlukan otorisasi borrower. |
 | `fund` | `loan_id: u64`, `max_amount: i128` → `()`. Hanya lender yang tersimpan dapat mencairkan pinjaman berstatus `Accepted`. `max_amount` harus positif dan dinyatakan dalam unit terkecil USDC. Kontrak memakai harga saat eksekusi dan membulatkan nilai pokok ke atas. Bila nominal berada dalam batas, kontrak mentransfer nominal aktual dari lender ke borrower dan menetapkan status `Active` dalam transaksi yang sama. Sisa mikrogram tetap sama. |
 | `repay` | `loan_id: u64`, `amount: i128`, `min_ug: i128` → `ug_paid: i128`. Hanya borrower yang tersimpan dapat membayar pinjaman `Active` dengan sisa positif. `amount` adalah batas pembayaran positif dalam unit terkecil USDC. `min_ug` adalah batas minimum pengurangan saldo dalam µg dan tidak boleh negatif. Transfer ke lender dan mutasi pinjaman terjadi dalam transaksi yang sama. |
+| `forgive` | `loan_id: u64`, `ug: i128` → `()`. Hanya lender yang tersimpan dapat mengikhlaskan saldo pinjaman `Active`. `ug` harus positif dan tidak melebihi sisa µg. Sisa nol menetapkan status `Repaid`. Tidak memerlukan harga oracle dan tidak mentransfer USDC. |
+| `cancel` | `loan_id: u64` → `()`. Hanya lender yang tersimpan dapat membatalkan pinjaman `Proposed` atau `Accepted`. Status menjadi `Cancelled` secara permanen; pokok dan sisa dicatat untuk audit. Tidak memerlukan harga oracle dan tidak mentransfer USDC. |
 | `get_loan` | `loan_id: u64` → `Loan`. Pembacaan publik tanpa otorisasi; transaksi yang dikirim dapat memperpanjang TTL. Simulasi RPC untuk membaca nilai tidak memperpanjang TTL di chain. |
 
 `Loan` menyimpan `lender`, `borrower`, `principal_ug`, `remaining_ug` (awalnya sama dengan pokok), `due_ts`, dan `status: LoanStatus`. Status ABI: `Proposed`, `Accepted`, `Active`, `Repaid` (lunas, termasuk jika saldo habis lewat pengikhlasan), dan `Cancelled`. Setelah pengajuan, tanggal jatuh tempo bersifat informatif untuk MVP: persetujuan dan pencairan tetap bisa dilakukan setelah tanggal itu dan cicilan terlambat tetap diperbolehkan.
 
 **Otorisasi pencairan:** simulasikan `fund` dengan SDK/RPC dan pertahankan pohon otorisasi yang dikembalikan: `fund(loan_id, max_amount)` dan sub-invokasi token `transfer(lender, borrower, amount)` untuk lender yang sama. Otorisasi untuk alamat lender yang disertakan sebagai entri Soroban mencakup nominal transfer tepat. Jika harga berubah sehingga nominal transfer berbeda setelah penandatanganan entri itu, simulasikan ulang dan minta tanda tangan baru, meskipun nominal baru masih di bawah `max_amount`.
 
-**Event `funded`:** topik `[Symbol("funded"), loan_id: u64]`. Data berupa map dengan `lender`, `borrower`, `status: Active`, `principal_ug` dan `remaining_ug` dalam mikrogram, serta `amount` aktual dalam unit terkecil USDC (ketiganya `i128`). Harga eksekusi adalah `price: i128` berskala `price_decimals: u32`; `price_ts` dan `ledger_ts` adalah detik Unix (`u64`). Gunakan metadata transaksi RPC untuk hash transaksi.
-
 **Cicilan dan pelunasan:** kontrak mengambil satu harga XAU saat eksekusi dan menghitung nilai pelunasan sisa utang dengan pembulatan ke atas. Jika `amount` mencapai atau melebihi nilai itu, kontrak hanya menarik nilai pelunasan, mengurangi seluruh sisa µg, dan menetapkan status `Repaid`. Di bawah ambang, kontrak menarik `amount` dan mengurangi sisa µg dengan hasil konversi yang dibulatkan ke bawah. Transaksi ditolak jika pengurangan nol atau di bawah `min_ug`.
 
 **Simulasi cicilan:** gunakan hasil simulasi `repay` untuk estimasi `ug_paid` yang mempertimbangkan sisa pinjaman, lalu simulasikan kembali dengan `min_ug` pilihan pengguna sebelum tanda tangan. Pertahankan sub-invokasi `transfer(borrower, lender, amount_aktual)` dari pohon otorisasi borrower. Jika harga atau sisa pinjaman berubah sehingga nominal transfer berbeda, entri otorisasi Soroban yang sudah ditandatangani perlu simulasi dan tanda tangan ulang.
 
-**Event `repaid`:** topik `[Symbol("repaid"), loan_id: u64]`, terbit untuk cicilan parsial maupun pelunasan. Map memakai `lender`, `borrower`, `status` (`Active` atau `Repaid`), `ug_paid` dan `remaining_ug` dalam mikrogram, `amount` aktual dalam unit terkecil USDC, dan field harga serta waktu yang sama dengan `funded`.
+**Ikhlaskan semua:** kirim `remaining_ug` terakhir yang dilihat lender sebagai `ug`. Jika cicilan atau pengikhlasan lain sudah mengurangi saldo, transaksi ditolak. Baca ulang pinjaman dan minta konfirmasi atas sisa terbaru sebelum mengirim lagi.
+
+### Skema event riwayat (v1)
+
+Setiap mutasi pinjaman yang berhasil menerbitkan tepat satu event Rowtop bertopik `[Symbol(nama_event), loan_id: u64]`. Filter RPC berdasarkan ID kontrak Rowtop dan, jika diperlukan, kedua topik tersebut. Semua event menggunakan map dengan field bersama:
+
+| Field | Tipe dan arti |
+| --- | --- |
+| `lender`, `borrower` | `Address` — pihak yang tersimpan pada pinjaman; gunakan untuk indeks per dompet. |
+| `status` | `LoanStatus` setelah mutasi. |
+| `remaining_ug` | `i128` — sisa saldo dalam µg setelah mutasi. Pada `Cancelled`, nilai ini adalah snapshot audit, sehingga jangan dihitung sebagai utang aktif. |
+| `amount` | `i128` — USDC aktual dalam unit terkecil (7 desimal); `0` untuk event tanpa transfer. |
+| `ledger_ts` | `u64` — waktu ledger dalam detik Unix. |
+
+| Event | Status setelah mutasi | Field tambahan |
+| --- | --- | --- |
+| `proposed` | `Proposed` | `principal_ug: i128` dalam µg, `due_ts: u64` dalam detik Unix |
+| `accepted` | `Accepted` | — |
+| `funded` | `Active` | `principal_ug: i128` dalam µg, metadata harga |
+| `repaid` | `Active` atau `Repaid` | `ug_paid: i128` dalam µg, metadata harga |
+| `forgiven` | `Active` atau `Repaid` | `ug_forgiven: i128` dalam µg |
+| `cancelled` | `Cancelled` | `principal_ug: i128` dalam µg |
+
+Metadata harga hanya ada pada `funded` dan `repaid`: `price: i128` adalah harga mentah XAU, `price_decimals: u32` adalah skala desimal, dan `price_ts: u64` adalah waktu oracle dalam detik Unix. Pada event lain field harga tidak ada. Bedakan lunas lewat transfer (`repaid`) dan lunas lewat pengikhlasan (`forgiven`) meskipun keduanya berstatus `Repaid`.
+
+Versi skema dipetakan dari ABI WASM deployment yang diindeks, bukan field pada event. Untuk deployment dengan skema berbeda, gunakan decoder sesuai ABI deployment itu. Ambil hash transaksi dari `txHash` pada metadata event RPC; jika perlu lookup, cocokkan event dengan metadata transaksi yang berhasil untuk kontrak dan ledger yang sama.
 
 ### Harga dan error
 
@@ -62,12 +87,14 @@ WASM dibangun di `target/wasm32v1-none/release/rowtop_contract.wasm`. Fixture SE
 | 15 | `MissingLoanCounter` | Penghitung ID tidak tersedia; pengajuan dihentikan tanpa membuat penghitung baru. |
 | 16 | `InvalidMaxAmount` | Batas pencairan nol atau negatif. |
 | 17 | `FundingLimitExceeded` | Nominal pencairan melebihi `max_amount`. |
-| 18 | `TransferFailed` | Panggilan transfer USDC gagal, misalnya karena saldo lender tidak mencukupi. |
+| 18 | `TransferFailed` | Panggilan transfer USDC gagal, misalnya karena saldo pengirim tidak mencukupi. |
 | 19 | `InvalidRepaymentAmount` | Jumlah cicilan nol atau negatif. |
 | 20 | `InvalidMinUg` | Batas minimum pengurangan saldo negatif. |
 | 21 | `InvalidRemainingBalance` | Pinjaman `Active` tidak memiliki sisa positif. |
 | 22 | `RepaymentTooSmall` | Jumlah cicilan tidak cukup untuk mengurangi 1 µg pada harga saat ini. |
 | 23 | `RepaymentSlippage` | Pengurangan saldo aktual di bawah `min_ug`. |
+| 24 | `InvalidForgivenessAmount` | Jumlah yang akan diikhlaskan nol atau negatif. |
+| 25 | `ForgivenessExceedsBalance` | Jumlah yang akan diikhlaskan melebihi sisa saldo. Ambil sisa terbaru sebelum mencoba lagi. |
 
 Saat deployment gagal di constructor, Soroban membungkus error kontrak sebagai error host. Lihat diagnostik simulasi CLI/RPC untuk kode asalnya.
 
@@ -79,7 +106,7 @@ Konfigurasi berbagi TTL dengan instance kontrak. Penghitung `LastLoanId` dan set
 
 - Deployment: instance, kode WASM, dan penghitung.
 - `propose`: instance, kode WASM, penghitung, dan pinjaman baru.
-- `accept`, `fund`, `repay`, dan `get_loan`: instance, kode WASM, dan pinjaman yang diakses.
+- `accept`, `fund`, `repay`, `forgive`, `cancel`, dan `get_loan`: instance, kode WASM, dan pinjaman yang diakses.
 
 Pantau `liveUntilLedgerSeq` relatif terhadap ledger terbaru, terutama saat kontrak jarang dipakai. Untuk pinjaman tertentu, siapkan kunci XDR berikut dengan `LOAN_ID` sebagai angka desimal, `ROWTOP_ID` sebagai alamat kontrak testnet, dan `WASM_HASH` sebagai hash kode yang terpasang:
 

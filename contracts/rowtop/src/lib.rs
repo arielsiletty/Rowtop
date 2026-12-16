@@ -1,12 +1,14 @@
 #![no_std]
 
 use soroban_sdk::{
-    Address, Env, Executable, contract, contracterror, contractevent, contractimpl, contracttype,
-    token,
+    Address, Env, Executable, contract, contracterror, contractimpl, contracttype, token,
 };
 
+mod events;
 pub mod oracle;
 pub mod pricing;
+
+pub use events::{Accepted, Cancelled, Forgiven, Funded, Proposed, Repaid};
 
 const DEFAULT_MAX_AGE: u64 = 900;
 const USDC_DECIMALS: u32 = 7;
@@ -39,6 +41,8 @@ pub enum Error {
     InvalidRemainingBalance = 21,
     RepaymentTooSmall = 22,
     RepaymentSlippage = 23,
+    InvalidForgivenessAmount = 24,
+    ForgivenessExceedsBalance = 25,
 }
 
 #[contracttype]
@@ -60,38 +64,6 @@ pub struct Loan {
     pub remaining_ug: i128,
     pub due_ts: u64,
     pub status: LoanStatus,
-}
-
-#[contractevent(topics = ["funded"])]
-pub struct Funded {
-    #[topic]
-    pub loan_id: u64,
-    pub lender: Address,
-    pub borrower: Address,
-    pub principal_ug: i128,
-    pub remaining_ug: i128,
-    pub status: LoanStatus,
-    pub amount: i128,
-    pub price: i128,
-    pub price_decimals: u32,
-    pub price_ts: u64,
-    pub ledger_ts: u64,
-}
-
-#[contractevent(topics = ["repaid"])]
-pub struct Repaid {
-    #[topic]
-    pub loan_id: u64,
-    pub lender: Address,
-    pub borrower: Address,
-    pub ug_paid: i128,
-    pub remaining_ug: i128,
-    pub status: LoanStatus,
-    pub amount: i128,
-    pub price: i128,
-    pub price_decimals: u32,
-    pub price_ts: u64,
-    pub ledger_ts: u64,
 }
 
 #[contracttype]
@@ -180,8 +152,8 @@ impl Rowtop {
         storage.set(
             &key,
             &Loan {
-                lender,
-                borrower,
+                lender: lender.clone(),
+                borrower: borrower.clone(),
                 principal_ug,
                 remaining_ug: principal_ug,
                 due_ts,
@@ -192,6 +164,18 @@ impl Rowtop {
         extend_persistent_ttl(&env, &DataKey::LastLoanId);
         extend_persistent_ttl(&env, &key);
         extend_instance_ttl(&env);
+        Proposed {
+            loan_id,
+            lender,
+            borrower,
+            principal_ug,
+            remaining_ug: principal_ug,
+            due_ts,
+            status: LoanStatus::Proposed,
+            amount: 0,
+            ledger_ts: env.ledger().timestamp(),
+        }
+        .publish(&env);
         Ok(loan_id)
     }
 
@@ -206,6 +190,16 @@ impl Rowtop {
 
         loan.status = LoanStatus::Accepted;
         save_loan(&env, &key, &loan);
+        Accepted {
+            loan_id,
+            lender: loan.lender,
+            borrower: loan.borrower,
+            remaining_ug: loan.remaining_ug,
+            status: loan.status,
+            amount: 0,
+            ledger_ts: env.ledger().timestamp(),
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -312,6 +306,65 @@ impl Rowtop {
         }
         .publish(&env);
         Ok(ug_paid)
+    }
+
+    /// Forgives a positive amount of an Active loan's remaining micrograms.
+    pub fn forgive(env: Env, loan_id: u64, ug: i128) -> Result<(), Error> {
+        let key = DataKey::Loan(loan_id);
+        let mut loan = load_loan(&env, &key)?;
+        loan.lender.require_auth();
+        if loan.status != LoanStatus::Active {
+            return Err(Error::InvalidLoanStatus);
+        }
+        if ug <= 0 {
+            return Err(Error::InvalidForgivenessAmount);
+        }
+        if ug > loan.remaining_ug {
+            return Err(Error::ForgivenessExceedsBalance);
+        }
+
+        loan.remaining_ug = loan.remaining_ug.checked_sub(ug).ok_or(Error::Overflow)?;
+        if loan.remaining_ug == 0 {
+            loan.status = LoanStatus::Repaid;
+        }
+        save_loan(&env, &key, &loan);
+        Forgiven {
+            loan_id,
+            lender: loan.lender,
+            borrower: loan.borrower,
+            ug_forgiven: ug,
+            remaining_ug: loan.remaining_ug,
+            status: loan.status,
+            amount: 0,
+            ledger_ts: env.ledger().timestamp(),
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Cancels a Proposed or Accepted loan before any funds are transferred.
+    pub fn cancel(env: Env, loan_id: u64) -> Result<(), Error> {
+        let key = DataKey::Loan(loan_id);
+        let mut loan = load_loan(&env, &key)?;
+        loan.lender.require_auth();
+        if !matches!(loan.status, LoanStatus::Proposed | LoanStatus::Accepted) {
+            return Err(Error::InvalidLoanStatus);
+        }
+
+        loan.status = LoanStatus::Cancelled;
+        save_loan(&env, &key, &loan);
+        Cancelled {
+            loan_id,
+            lender: loan.lender,
+            borrower: loan.borrower,
+            principal_ug: loan.principal_ug,
+            remaining_ug: loan.remaining_ug,
+            status: loan.status,
+            amount: 0,
+            ledger_ts: env.ledger().timestamp(),
+        }
+        .publish(&env);
+        Ok(())
     }
 
     /// Reads a loan without authorization. A submitted call can renew its TTL.

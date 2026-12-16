@@ -12,6 +12,7 @@ use crate::{
     pricing::PriceSnapshot,
 };
 
+mod closure;
 mod funding;
 mod loans;
 mod repayment;
@@ -37,13 +38,13 @@ impl LoanFixture {
         let rowtop = env.register(Rowtop, RowtopArgs::__constructor(&oracle, &token, &None));
         let lender = Address::generate(&env);
         let borrower = Address::generate(&env);
+        set_price(&env, &oracle, Some(&price_data(RAW_PRICE)));
         let id = RowtopClient::new(&env, &rowtop).mock_all_auths().propose(
             &lender,
             &borrower,
             &PRINCIPAL,
             &(LEDGER_TIME + 1),
         );
-        set_price(&env, &oracle, Some(&price_data(RAW_PRICE)));
         Self {
             env,
             oracle,
@@ -63,6 +64,13 @@ impl LoanFixture {
         token::StellarAssetClient::new(&self.env, &self.token)
             .mock_all_auths()
             .mint(to, &amount);
+    }
+
+    fn fund(&self) {
+        let client = self.client();
+        client.mock_all_auths().accept(&self.id);
+        self.mint(&self.lender, FUND_AMOUNT);
+        client.mock_all_auths().fund(&self.id, &FUND_AMOUNT);
     }
 }
 

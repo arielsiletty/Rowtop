@@ -13,13 +13,6 @@ const INSTALLMENT: i128 = 1_000_000_000;
 const INSTALLMENT_UG: i128 = 777_586;
 
 impl LoanFixture {
-    fn fund(&self) {
-        let client = self.client();
-        client.mock_all_auths().accept(&self.id);
-        self.mint(&self.lender, FUND_AMOUNT);
-        client.mock_all_auths().fund(&self.id, &FUND_AMOUNT);
-    }
-
     fn assert_repayment_error(&self, amount: i128, min_ug: i128, error: Error) {
         let before = self.env.to_ledger_snapshot();
         assert_eq!(
