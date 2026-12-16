@@ -1,0 +1,25 @@
+# Keep the Docker build context limited to the frontend and release files that
+# the image needs. Never send local env files or Rust build output to Docker.
+.git
+.gitignore
+AGENTS.md
+docs
+target
+demo
+contracts
+deployments
+deploy
+README.md
+Cargo.toml
+Cargo.lock
+rust-toolchain.toml
+
+frontend/node_modules
+frontend/.next
+frontend/.data
+frontend/.env
+frontend/.env.*
+frontend/*.tsbuildinfo
+
+**/*.log
+.DS_Store
