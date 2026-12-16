@@ -21,7 +21,7 @@ Alamat publik akun uji: lender `GDSSNRGHWXT4ENWUOXK2GT7RXPECOCB2EXA6IK4JX23PQ5DE
 
 ## Bukti transaksi Circle
 
-`getTransaction` mengonfirmasi `SUCCESS` untuk seluruh transaksi di bawah. `getEvents` dari ledger deployment mengembalikan delapan event Rowtop; topik, ledger, `txHash`, dan payload cocok dengan hasil Stellar CLI.
+`getTransaction` mengonfirmasi `SUCCESS` untuk seluruh transaksi di bawah. Pada pemeriksaan awal, `getEvents` dari ledger deployment mengembalikan delapan event Rowtop; topik, ledger, `txHash`, dan payload cocok dengan hasil Stellar CLI.
 
 | Pinjaman | Event | Ledger | Status · sisa µg | Tx hash |
 | --- | --- | ---: | --- | --- |
@@ -34,14 +34,43 @@ Alamat publik akun uji: lender `GDSSNRGHWXT4ENWUOXK2GT7RXPECOCB2EXA6IK4JX23PQ5DE
 | 2 | `accepted` | 6281282 | `Accepted` · 10.000 | `c220c7be5e413e2aa4c76f97a7c3d7b2482d2aae3ed74746597fe760d10b857c` |
 | 2 | `cancelled` | 6281284 | `Cancelled` · 10.000 (audit) | `c6efd24fdfda7032ddd76217145681f74dd9cc98c71c5f0c040ebc9932900605` |
 
-Pencairan 5 g mentransfer **593,1845453 USDC**. Cicilan **100 USDC** memotong **842.908 µg**, lalu lender mengikhlaskan **4.157.092 µg**. Kedua transfer memakai harga mentah `369002034817566606` dengan 14 desimal (**3690,02034817566606 USD/ozt**); tick `1797429900` berumur 99 detik saat pencairan dan 119 detik saat cicilan. Uji simulasi RPC menolak pencairan ulang (`#14`) dan `min_ug` yang terlalu tinggi (`#23`).
+Pencairan 5 g mentransfer **593.1845453 USDC**. Cicilan **100 USDC** memotong **842.908 µg**, lalu lender mengikhlaskan **4.157.092 µg**. Kedua transfer memakai harga mentah `369002034817566606` dengan 14 desimal (**3690,02034817566606 USD/ozt**); tick `1797429900` berumur 99 detik saat pencairan dan 119 detik saat cicilan. Uji simulasi RPC menolak pencairan ulang (`#14`) dan `min_ug` yang terlalu tinggi (`#23`).
 
 | Tahap | Lender (USDC) | Borrower (USDC) |
 | --- | ---: | ---: |
 | Sebelum alur | 702 | 0 |
-| Setelah pencairan | 108,8154547 | 593,1845453 |
+| Setelah pencairan | 108,8154547 | 593.1845453 |
 | Setelah cicilan | 208,8154547 | 493,1845453 |
 | Setelah pengikhlasan dan pembatalan | 208,8154547 | 493,1845453 |
+
+## Bukti QA browser Task 11 (pinjaman #4 dan #5)
+
+Pengujian browser end-to-end pada 17 Desember 2026 memakai dua dompet passkey baru di origin demo yang sama, Passkey Kit, relayer server-side, dan feed Reflector XAU utama. Seluruh langkah pinjaman dilakukan dari browser tanpa CLI; pengisian USDC testnet ke alamat `C…` adalah persiapan lingkungan uji (transfer SAC dari akun `G…` yang sudah didanai faucet, karena faucet tidak menerima alamat `C…`). `getTransaction` mengonfirmasi `SUCCESS` untuk sepuluh transaksi di bawah dan event yang diindeks cocok dengan hash, ledger, status, sisa µg, nominal USDC, serta metadata harga.
+
+| Pinjaman | Event | Ledger | Status · sisa µg | Tx hash |
+| ---: | --- | ---: | --- | --- |
+| 4 | `proposed` | 6285002 | `Proposed` · 5.000.000 | `068a932657acca7dfde355163cfaa7c0dadf2bbb72232033a9e2d18a148e1eba` |
+| 4 | `accepted` | 6285006 | `Accepted` · 5.000.000 | `5b6fc985b4251c7df83c0bea0278c60595ffa4f43b21795e10543a9f7cbfd827` |
+| 4 | `funded` | 6285013 | `Active` · 5.000.000 | `64f93fee76f53c6eac2af3bbdc8bf281d8124f4c8f2b5ca36ed25beca9d1d2c3` |
+| 4 | `repaid` | 6285018 | `Active` · 4.157.092 | `03fe56c9b87a1aac19b4dbd3e6eeadf6d976fe42c2b935ffcdd9578fb3567237` |
+| 4 | `forgiven` | 6285022 | `Repaid` · 0 | `6dcf7d05aa3644932d10f113a8a43e0166f7e6b1f5b67f8690a86449bb41fb5f` |
+| 5 | `proposed` | 6285417 | `Proposed` · 5.000.000 | `37fa1859aa987b10a13c24c7ce7ed1b6abe3cfe0e3b22915794955695d9ec23f` |
+| 5 | `accepted` | 6285422 | `Accepted` · 5.000.000 | `292676e8c3fa5006c1b0b4c2c2a50ea98f423b704e77600847230a1cb6624a02` |
+| 5 | `funded` | 6285427 | `Active` · 5.000.000 | `a62b973ac34f7097b4fa27c7173fe75de478812c1556457d4a2892c54fa86b49` |
+| 5 | `repaid` | 6285433 | `Active` · 4.157.092 | `afb11455b04dc5553f12d51fa70cf931542c4ee913416d82b2a9890bc3a32aed` |
+| 5 | `forgiven` | 6285445 | `Repaid` · 0 | `9f02ee0231cdd6a7e446886101ceaf0616e6aeb888b4711fb55c770f274eab94` |
+
+- **Rekonsiliasi #4 (alur utama):** pencairan menarik `5931845453` unit USDC (593.1845453 USDC) pada harga `369002034817566606` / 14 desimal (`3690,02 USD/ozt`), tick `1797448500` (umur 219 detik saat fund, 244 detik saat repay). Cicilan `1000000000` unit (100 USDC) memotong `842908 µg` (0.8429 g) dengan `min_ug` yang ditandatangani `834478 µg`; sisa `4157092 µg` (4.1571 g), status tetap `Active`. Pengikhlasan `4157092 µg` membuat sisa `0`, status `Repaid`, tanpa transfer USDC. Delta saldo lender/borrower saat cicilan masing-masing `+1000000000` dan `-1000000000` unit.
+- **Rekonsiliasi #5 (video demo):** nominal dan sisa sama dengan #4; harga memakai tick `1797450600` (umur 189 detik saat fund, 219 detik saat repay). Video publik: [`../demo/rowtop-demo.mp4`](../demo/rowtop-demo.mp4).
+- **Onboarding:** pengguna baru membuat dompet passkey (16,73 detik), membuka tautan pinjaman yang sudah dialamatkan, lalu menyetujui dengan passkey; total **57,34 detik** (`2026-12-16T19:17:09.523Z` sampai `2026-12-16T19:18:06.867Z`), di bawah target 2 menit.
+- **Uji tepi dan smoke:** pembatalan sebelum fund, cicilan lewat jatuh tempo, kelebihan bayar (hanya menarik nilai pelunasan), peran salah, kegagalan `min_ug` (#23), harga basi (#7), fund ganda (#14), passkey dibatalkan (`WEBAUTHN_CANCELLED`), prompt passkey timeout (`WEBAUTHN_TIMEOUT`), dan transaksi timeout (`CONFIRMATION_TIMEOUT`) diuji di lingkungan mock testnet terpisah; ringkasan ada di README. Smoke mobile 390×844 dan desktop 1440×900 lulus untuk semua halaman publik, ID/EN, 4 desimal gram, pesan galat, dan tanpa overflow horizontal.
+
+## Lingkungan oracle mock QA (bukan deployment demo utama)
+
+Untuk menguji perubahan harga dan kasus tepi tanpa menunggu pasar, QA memakai deployment terpisah yang diberi label jelas di UI dan video: oracle mock `CCOX3MEAI3BZGLQCDNN7AM6CZETAXSUTU4O5HT4YYP2XX4PONPFDLVFZ`, kontrak Rowtop mock `CA6KB3QITDWKQPA43UHZGP4IN4MH4WSOVPP353M3OFDMRHKDDXZKOWFS`, dan token uji `CAZEOAI2VPKYFB6Z7LWCQMUJG46LMLILWKZEW5WG3DRDGIYYXWEI2V36`. Jangan arahkan frontend demo utama ke alamat mock ini.
+
+- Perubahan harga mock dari `369002034817566606` (3690,02 USD/ozt) ke `442802441781079927` (4428,02 USD/ozt) mempertahankan sisa pinjaman uji 5.0000 g, sedangkan ekuivalen USDC berubah dari 593.1845453 menjadi 711.8214543 USDC. Segmen video mock memakai pinjaman uji 1.0000 g: sisa tetap 1.0000 g, nilai USDC berubah dari 118.6369091 menjadi 142.3642909 USDC.
+- Harga basi ditolak kontrak dengan `Error(Contract, #7)` dan UI menonaktifkan pencairan. Perubahan harga di antara pratinjau dan tanda tangan membuat `min_ug` gagal (`Error(Contract, #23)`); UI memperbarui pratinjau dan meminta persetujuan ulang. Fund kedua ditolak `Error(Contract, #14)`. Cicilan pinjaman mock #5 setelah `due_ts = 1797450000` sukses pada ledger 6285289 dengan event `repaid` bertimestamp ledger `1797450099` (99 detik setelah jatuh tempo); status tetap `Active` dan sisa `936.144 µg`.
 
 ### Uji terpisah: RTMOCK (bukan USDC Circle)
 
@@ -52,10 +81,10 @@ Kontrak Rowtop `CBYKWZ4WCFISAIDX6GVCWFLX62T2WE3VZ2PR53YEAWKUCZ4UAT73E4YA` menggu
 | Deploy | 6281245 | `d3475e6665086aece3fba971855567c25f55f31750273b323827da05c301830f` |
 | Ajukan 5 g | 6281304 | `d0f23e8e1ebb0ac14346d960ebf0ba5cbe7fa32e3f4cb0ebed2079fafe6b0cf8` |
 | Setujui | 6281306 | `0e94dc97ccec6f9877d369de096ed4ba91ae9153405e407fb848e207b3e48dd3` |
-| Cairkan 593,1845453 RTMOCK | 6281308 | `494fc5ae91a87a7cd25bfd76dee63238e926feb30b8e1e87947393a6e140d433` |
+| Cairkan 593.1845453 RTMOCK | 6281308 | `494fc5ae91a87a7cd25bfd76dee63238e926feb30b8e1e87947393a6e140d433` |
 | Bayar dengan batas 1.000 RTMOCK | 6281311 | `90051b903bca18b5e66b136f2ccec8b6392236f5f6f782775ded6dbbf68edda9` |
 
-Pelunasan hanya menarik **593,1845453 RTMOCK**: saldo borrower menjadi 0, lender kembali ke 1.000 RTMOCK, dan pinjaman menjadi `Repaid` dengan sisa 0 µg. Harga basi, aktor yang salah, dan rollback transfer diuji dengan fixture lokal yang dapat mengontrol kondisi tersebut.
+Pelunasan hanya menarik **593.1845453 RTMOCK**: saldo borrower menjadi 0, lender kembali ke 1.000 RTMOCK, dan pinjaman menjadi `Repaid` dengan sisa 0 µg. Harga basi, aktor yang salah, dan rollback transfer diuji dengan fixture lokal yang dapat mengontrol kondisi tersebut.
 
 ## Deploy ulang dan jalankan smoke test
 
