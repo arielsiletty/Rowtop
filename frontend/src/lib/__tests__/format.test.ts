@@ -49,11 +49,11 @@ describe("address and hash display helpers", () => {
 
   it("shortens addresses and hashes predictably", () => {
     expect(shortAddress(contract, 6, 5)).toBe("CC5DBX…XFCOF");
-    expect(shortAddress(undefined)).toBe("—");
+    expect(shortAddress(undefined)).toBe("-");
     expect(shortAddress("short")).toBe("short");
     const hash = "a".repeat(64);
     expect(truncateHash(hash, 8, 6)).toBe("aaaaaaaa…aaaaaa");
-    expect(truncateHash(undefined)).toBe("—");
+    expect(truncateHash(undefined)).toBe("-");
     expect(truncateHash("abc")).toBe("abc");
   });
 

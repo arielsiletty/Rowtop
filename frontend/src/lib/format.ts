@@ -38,7 +38,7 @@ export function formatUsdcAmount(input: string): string {
 }
 
 export function shortAddress(value: string | undefined | null, head = 6, tail = 5): string {
-  if (!value) return "—";
+  if (!value) return "-";
   if (value.length <= head + tail + 1) return value;
   return `${value.slice(0, head)}…${value.slice(-tail)}`;
 }
@@ -74,7 +74,7 @@ export function formatDateLong(timestamp: number, language: "id" | "en" = "id"):
 }
 
 export function truncateHash(hash: string | undefined, head = 8, tail = 6): string {
-  if (!hash) return "—";
+  if (!hash) return "-";
   if (hash.length <= head + tail + 1) return hash;
   return `${hash.slice(0, head)}…${hash.slice(-tail)}`;
 }

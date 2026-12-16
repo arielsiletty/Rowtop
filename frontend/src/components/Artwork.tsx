@@ -210,19 +210,19 @@ export function RpcFeatureArt() {
           <rect width="440" height="46" rx="10" fill="#e8f3e6" stroke="#b8d5b0" />
           <circle cx="28" cy="23" r="10" fill="#2f7d3b" />
           <path d="M23 23l4 4 7-8" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          <text x="50" y="28" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="15" fill="#20221f">Berhasil — SUCCESS di Soroban RPC</text>
+          <text x="50" y="28" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="15" fill="#20221f">Berhasil: SUCCESS di Soroban RPC</text>
         </g>
         <g transform="translate(26 150)">
           <rect width="440" height="46" rx="10" fill="#f5e6e8" stroke="#e3bcc2" />
           <circle cx="28" cy="23" r="10" fill="#a82b3f" />
           <path d="M24 19l8 8m0-8-8 8" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-          <text x="50" y="28" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="15" fill="#20221f">Ditolak — prompt passkey ditutup</text>
+          <text x="50" y="28" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="15" fill="#20221f">Ditolak: prompt passkey ditutup</text>
         </g>
         <g transform="translate(26 206)">
           <rect width="440" height="46" rx="10" fill="#f6eedf" stroke="#e2d2ae" />
           <circle cx="28" cy="23" r="10" fill="#b68525" />
           <text x="23" y="28" fontFamily="Poppins, Arial, sans-serif" fontWeight="800" fontSize="12" fill="#fff">?</text>
-          <text x="50" y="28" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="15" fill="#20221f">Belum pasti — jangan kirim ulang otomatis</text>
+          <text x="50" y="28" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="15" fill="#20221f">Belum pasti: jangan kirim ulang otomatis</text>
         </g>
       </g>
     </svg>

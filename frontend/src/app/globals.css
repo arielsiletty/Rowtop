@@ -221,6 +221,7 @@ input:focus-visible {
 }
 
 .header nav > a:not(.nav-buy):hover,
+.header nav > a.active,
 .header nav > button.nav-link:hover,
 .footer-links a:hover {
   color: var(--td-color-link);
@@ -330,6 +331,44 @@ input:focus-visible {
 }
 
 .hero-svg {
+  width: 100%;
+  height: auto;
+}
+
+.landing-hands img {
+  width: 100%;
+  height: auto;
+}
+
+.page-hero {
+  background: var(--td-color-surface);
+  border-radius: 0 0 30px 30px;
+  padding: 44px 0 50px;
+  overflow: hidden;
+}
+
+.page-hero h1 {
+  font-size: clamp(44px, 6vw, 82px);
+  line-height: 0.98;
+  letter-spacing: -0.06em;
+  max-width: 960px;
+}
+
+.page-hero-lead {
+  color: var(--muted);
+  font-size: clamp(17px, 1.5vw, 20px);
+  line-height: 1.6;
+  max-width: 720px;
+  margin-top: 18px;
+  text-wrap: pretty;
+}
+
+.page-hero-art {
+  margin: 28px auto 0;
+  max-width: 1180px;
+}
+
+.page-hero-art .hero-svg {
   width: 100%;
   height: auto;
 }
@@ -1310,6 +1349,19 @@ footer small {
   .hero {
     padding: 30px 20px 40px;
     border-radius: 0 0 20px 20px;
+  }
+
+  .page-hero {
+    padding: 30px 0 38px;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .page-hero h1 {
+    font-size: clamp(38px, 10vw, 54px);
+  }
+
+  .page-hero-art {
+    margin-top: 20px;
   }
 
   .hero h1 {

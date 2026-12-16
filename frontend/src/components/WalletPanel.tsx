@@ -264,7 +264,7 @@ export default function WalletPanel({ copy, wallet, disabled }: WalletPanelProps
                         <span className="balance-value">
                           {wallet.balance !== null
                             ? formatUsdcUnits(wallet.balance, 7)
-                            : "—"}
+                            : "-"}
                         </span>
                         <span className="balance-unit">USDC</span>
                       </>

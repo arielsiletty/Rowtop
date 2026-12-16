@@ -13,8 +13,10 @@ export const COPY = {
     heroTitleA: "row",
     heroTitleB: "top",
     heroProduct: "Pinjam dalam gram. Cicil dengan USDC.",
+    heroArtAlt:
+      "Ilustrasi tangan 3D beragam pose dan lengan baju, mewakili kemudahan Rowtop dalam genggaman.",
     heroIntro:
-      "Rowtop mencatat pinjaman pribadi dalam gram emas dan menyelesaikan cicilan dengan USDC testnet. Masuk memakai passkey — tanpa ekstensi, tanpa seed phrase.",
+      "Rowtop mencatat pinjaman pribadi dalam gram emas dan menyelesaikan cicilan dengan USDC testnet. Masuk memakai passkey tanpa ekstensi dan tanpa seed phrase.",
     heroPrimary: "Buat dompet passkey",
     heroSecondary: "Sambungkan dompet",
     heroSecondaryConnected: "Buka dompet aktif",
@@ -222,8 +224,10 @@ export const COPY = {
     heroTitleA: "row",
     heroTitleB: "top",
     heroProduct: "Borrow in grams. Repay in USDC.",
+    heroArtAlt:
+      "3D hands illustration with varied poses and sleeves, standing for Rowtop within reach.",
     heroIntro:
-      "Rowtop records private loans in grams of gold and settles repayments in testnet USDC. Enter with a passkey — no extension, no seed phrase.",
+      "Rowtop records private loans in grams of gold and settles repayments in testnet USDC. Enter with a passkey, with no extension and no seed phrase.",
     heroPrimary: "Create passkey wallet",
     heroSecondary: "Connect wallet",
     heroSecondaryConnected: "Open active wallet",
