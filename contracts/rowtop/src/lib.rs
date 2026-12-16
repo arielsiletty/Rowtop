@@ -34,6 +34,11 @@ pub enum Error {
     InvalidMaxAmount = 16,
     FundingLimitExceeded = 17,
     TransferFailed = 18,
+    InvalidRepaymentAmount = 19,
+    InvalidMinUg = 20,
+    InvalidRemainingBalance = 21,
+    RepaymentTooSmall = 22,
+    RepaymentSlippage = 23,
 }
 
 #[contracttype]
@@ -64,6 +69,22 @@ pub struct Funded {
     pub lender: Address,
     pub borrower: Address,
     pub principal_ug: i128,
+    pub remaining_ug: i128,
+    pub status: LoanStatus,
+    pub amount: i128,
+    pub price: i128,
+    pub price_decimals: u32,
+    pub price_ts: u64,
+    pub ledger_ts: u64,
+}
+
+#[contractevent(topics = ["repaid"])]
+pub struct Repaid {
+    #[topic]
+    pub loan_id: u64,
+    pub lender: Address,
+    pub borrower: Address,
+    pub ug_paid: i128,
     pub remaining_ug: i128,
     pub status: LoanStatus,
     pub amount: i128,
@@ -207,15 +228,7 @@ impl Rowtop {
             return Err(Error::FundingLimitExceeded);
         }
 
-        if token::Client::new(&env, &config.token).try_transfer(
-            &loan.lender,
-            &loan.borrower,
-            &amount,
-        ) != Ok(Ok(()))
-        {
-            return Err(Error::TransferFailed);
-        }
-
+        transfer(&env, &config.token, &loan.lender, &loan.borrower, amount)?;
         loan.status = LoanStatus::Active;
         save_loan(&env, &key, &loan);
         Funded {
@@ -233,6 +246,72 @@ impl Rowtop {
         }
         .publish(&env);
         Ok(())
+    }
+
+    /// Repays an Active loan, returning the micrograms paid after enforcing min_ug.
+    pub fn repay(env: Env, loan_id: u64, amount: i128, min_ug: i128) -> Result<i128, Error> {
+        let key = DataKey::Loan(loan_id);
+        let mut loan = load_loan(&env, &key)?;
+        loan.borrower.require_auth();
+        if loan.status != LoanStatus::Active {
+            return Err(Error::InvalidLoanStatus);
+        }
+        if amount <= 0 {
+            return Err(Error::InvalidRepaymentAmount);
+        }
+        if min_ug < 0 {
+            return Err(Error::InvalidMinUg);
+        }
+        if loan.remaining_ug <= 0 {
+            return Err(Error::InvalidRemainingBalance);
+        }
+
+        let config = load_config(&env)?;
+        let price = oracle::read_price(&env, &config.oracle, config.max_age)?;
+        let payoff = price.ug_to_usdc(loan.remaining_ug)?;
+        let (actual_amount, ug_paid) = if amount >= payoff {
+            (payoff, loan.remaining_ug)
+        } else {
+            (amount, price.usdc_to_ug(amount)?)
+        };
+        if ug_paid == 0 {
+            return Err(Error::RepaymentTooSmall);
+        }
+        if ug_paid < min_ug {
+            return Err(Error::RepaymentSlippage);
+        }
+
+        // Below the ceil payoff the floor conversion is strictly less than the balance.
+        loan.remaining_ug = loan
+            .remaining_ug
+            .checked_sub(ug_paid)
+            .ok_or(Error::Overflow)?;
+        if loan.remaining_ug == 0 {
+            loan.status = LoanStatus::Repaid;
+        }
+        transfer(
+            &env,
+            &config.token,
+            &loan.borrower,
+            &loan.lender,
+            actual_amount,
+        )?;
+        save_loan(&env, &key, &loan);
+        Repaid {
+            loan_id,
+            lender: loan.lender,
+            borrower: loan.borrower,
+            ug_paid,
+            remaining_ug: loan.remaining_ug,
+            status: loan.status,
+            amount: actual_amount,
+            price: price.data().price,
+            price_decimals: price.decimals(),
+            price_ts: price.data().timestamp,
+            ledger_ts: env.ledger().timestamp(),
+        }
+        .publish(&env);
+        Ok(ug_paid)
     }
 
     /// Reads a loan without authorization. A submitted call can renew its TTL.
@@ -259,6 +338,19 @@ fn load_config(env: &Env) -> Result<Config, Error> {
         .instance()
         .get(&DataKey::Config)
         .ok_or(Error::InvalidConfig)
+}
+
+fn transfer(
+    env: &Env,
+    token: &Address,
+    from: &Address,
+    to: &Address,
+    amount: i128,
+) -> Result<(), Error> {
+    match token::Client::new(env, token).try_transfer(from, to, &amount) {
+        Ok(Ok(())) => Ok(()),
+        _ => Err(Error::TransferFailed),
+    }
 }
 
 fn load_loan(env: &Env, key: &DataKey) -> Result<Loan, Error> {

@@ -3,7 +3,7 @@ extern crate std;
 use soroban_sdk::{
     Address, Env, IntoVal, Symbol, Vec, contract, contractimpl, symbol_short,
     testutils::{Address as _, EnvTestConfig, Ledger as _},
-    vec,
+    token, vec,
 };
 
 use crate::{
@@ -14,9 +14,57 @@ use crate::{
 
 mod funding;
 mod loans;
+mod repayment;
 
 const LEDGER_TIME: u64 = 10_000;
 const RAW_PRICE: i128 = 400_000_000_000_000_000;
+const PRINCIPAL: i128 = 5_000_000;
+const FUND_AMOUNT: i128 = 6_430_149_314;
+
+struct LoanFixture {
+    env: Env,
+    oracle: Address,
+    token: Address,
+    rowtop: Address,
+    lender: Address,
+    borrower: Address,
+    id: u64,
+}
+
+impl LoanFixture {
+    fn new() -> Self {
+        let (env, oracle, token) = setup();
+        let rowtop = env.register(Rowtop, RowtopArgs::__constructor(&oracle, &token, &None));
+        let lender = Address::generate(&env);
+        let borrower = Address::generate(&env);
+        let id = RowtopClient::new(&env, &rowtop).mock_all_auths().propose(
+            &lender,
+            &borrower,
+            &PRINCIPAL,
+            &(LEDGER_TIME + 1),
+        );
+        set_price(&env, &oracle, Some(&price_data(RAW_PRICE)));
+        Self {
+            env,
+            oracle,
+            token,
+            rowtop,
+            lender,
+            borrower,
+            id,
+        }
+    }
+
+    fn client(&self) -> RowtopClient<'_> {
+        RowtopClient::new(&self.env, &self.rowtop)
+    }
+
+    fn mint(&self, to: &Address, amount: i128) {
+        token::StellarAssetClient::new(&self.env, &self.token)
+            .mock_all_auths()
+            .mint(to, &amount);
+    }
+}
 
 #[contract]
 struct MockOracle;

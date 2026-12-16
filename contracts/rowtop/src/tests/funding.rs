@@ -1,64 +1,21 @@
 use soroban_sdk::{
-    Address, Env, IntoVal, MuxedAddress, Symbol,
+    IntoVal, MuxedAddress, Symbol,
     events::Event,
     symbol_short,
     testutils::{
-        Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _, MockAuth,
+        AuthorizedFunction, AuthorizedInvocation, Events as _, Ledger as _, MockAuth,
         MockAuthInvoke,
     },
     token, vec,
 };
 
-use super::{LEDGER_TIME, RAW_PRICE, price_data, set_price, setup, std};
-use crate::{Error, Funded, Loan, LoanStatus, Rowtop, RowtopArgs, RowtopClient, oracle::PriceData};
+use super::{
+    FUND_AMOUNT as AMOUNT, LEDGER_TIME, LoanFixture, PRINCIPAL, RAW_PRICE, price_data, set_price,
+    std,
+};
+use crate::{Error, Funded, Loan, LoanStatus, oracle::PriceData};
 
-const PRINCIPAL: i128 = 5_000_000;
-const AMOUNT: i128 = 6_430_149_314;
-
-struct Funding {
-    env: Env,
-    oracle: Address,
-    token: Address,
-    rowtop: Address,
-    lender: Address,
-    borrower: Address,
-    id: u64,
-}
-
-impl Funding {
-    fn new() -> Self {
-        let (env, oracle, token) = setup();
-        let rowtop = env.register(Rowtop, RowtopArgs::__constructor(&oracle, &token, &None));
-        let lender = Address::generate(&env);
-        let borrower = Address::generate(&env);
-        let id = RowtopClient::new(&env, &rowtop).mock_all_auths().propose(
-            &lender,
-            &borrower,
-            &PRINCIPAL,
-            &(LEDGER_TIME + 1),
-        );
-        set_price(&env, &oracle, Some(&price_data(RAW_PRICE)));
-        Self {
-            env,
-            oracle,
-            token,
-            rowtop,
-            lender,
-            borrower,
-            id,
-        }
-    }
-
-    fn client(&self) -> RowtopClient<'_> {
-        RowtopClient::new(&self.env, &self.rowtop)
-    }
-
-    fn mint(&self, to: &Address, amount: i128) {
-        token::StellarAssetClient::new(&self.env, &self.token)
-            .mock_all_auths()
-            .mint(to, &amount);
-    }
-
+impl LoanFixture {
     fn assert_funding_error(&self, max_amount: i128, error: Error) {
         let before = self.env.to_ledger_snapshot();
         assert_eq!(
@@ -74,7 +31,7 @@ impl Funding {
 
 #[test]
 fn funding_transfers_exact_ceil_once_and_publishes_execution_price() {
-    let f = Funding::new();
+    let f = LoanFixture::new();
     let client = f.client();
     client.mock_all_auths().accept(&f.id);
     f.mint(&f.lender, AMOUNT + 10);
@@ -150,7 +107,7 @@ fn funding_transfers_exact_ceil_once_and_publishes_execution_price() {
 
 #[test]
 fn funding_enforces_actor_status_and_max_amount_without_mutating_state() {
-    let f = Funding::new();
+    let f = LoanFixture::new();
     let client = f.client();
     f.mint(&f.lender, AMOUNT);
     f.assert_funding_error(AMOUNT, Error::InvalidLoanStatus);
@@ -202,7 +159,7 @@ fn funding_enforces_actor_status_and_max_amount_without_mutating_state() {
 
 #[test]
 fn funding_uses_current_price_and_rejects_invalid_snapshots() {
-    let f = Funding::new();
+    let f = LoanFixture::new();
     f.client().mock_all_auths().accept(&f.id);
     f.mint(&f.lender, AMOUNT);
 
@@ -240,7 +197,7 @@ fn funding_uses_current_price_and_rejects_invalid_snapshots() {
 
 #[test]
 fn token_transfer_failure_rolls_back_both_balances_and_the_loan() {
-    let f = Funding::new();
+    let f = LoanFixture::new();
     f.client().mock_all_auths().accept(&f.id);
     f.mint(&f.lender, AMOUNT - 1);
     f.assert_funding_error(AMOUNT, Error::TransferFailed);
