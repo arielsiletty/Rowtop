@@ -15,6 +15,8 @@ stellar contract build --locked --optimize=false
 
 WASM dibangun di `target/wasm32v1-none/release/rowtop_contract.wasm`. Fixture SEP-40 hanya dikompilasi untuk tes lokal.
 
+Konfigurasi publik, hash transaksi, dan langkah reproduksi ada di [deployment Stellar testnet](deployments/testnet.md).
+
 ## ABI kontrak
 
 | Fungsi | Input dan hasil |
