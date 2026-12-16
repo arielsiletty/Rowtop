@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ClosingArt } from "./Artwork";
 import { useLanguage } from "./LanguageProvider";
+import LoansSection from "./LoansSection";
 
 export default function HomePage() {
   const { copy } = useLanguage();
@@ -68,6 +69,8 @@ export default function HomePage() {
           </div>
         </div>
       </div>
+
+      <LoansSection />
 
       <section className="wrap" aria-labelledby="closing-title">
         <div className="closing-section">

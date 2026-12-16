@@ -617,6 +617,62 @@ describe("validateRelayRequest", () => {
     );
   });
 
+  it("allows the nested USDC transfer inside a Rowtop funding authorization", () => {
+    const fundArgs = [
+      nativeToScVal(1n, { type: "u64" }),
+      nativeToScVal(700_000_000n, { type: "i128" }),
+    ];
+    const transfer = invokeArgs(USDC, "transfer", [
+      addressArg(WALLET_FROM),
+      addressArg(WALLET_TO),
+      nativeToScVal(593_184_545n, { type: "i128" }),
+    ]);
+    const transferRoot = new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        transfer,
+      ),
+      subInvocations: [],
+    });
+    const fundInvoke = invokeArgs(ROWTOP, "fund", fundArgs);
+    const result = validateRelayRequest(
+      {
+        action: "rowtop-action",
+        xdr: buildInvokeTx(xdr.HostFunction.hostFunctionTypeInvokeContract(fundInvoke), [
+          invokeAuthEntry(ROWTOP, "fund", fundArgs, { subInvocations: [transferRoot] }),
+        ]),
+        idempotencyKey: IDEM,
+      },
+      config,
+    );
+    expect(result.summary.functionName).toBe("fund");
+
+    const otherContract = invokeArgs(WALLET_FROM, "transfer", [
+      addressArg(WALLET_FROM),
+      addressArg(WALLET_TO),
+      nativeToScVal(1n, { type: "i128" }),
+    ]);
+    const otherRoot = new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        otherContract,
+      ),
+      subInvocations: [],
+    });
+    expectValidationError(
+      () =>
+        validateRelayRequest(
+          {
+            action: "rowtop-action",
+            xdr: buildInvokeTx(xdr.HostFunction.hostFunctionTypeInvokeContract(fundInvoke), [
+              invokeAuthEntry(ROWTOP, "fund", fundArgs, { subInvocations: [otherRoot] }),
+            ]),
+            idempotencyKey: IDEM,
+          },
+          config,
+        ),
+      "UNSUPPORTED_FUNCTION",
+    );
+  });
+
   it("validates wallet deploys against the configured WASM hash and auth tree", () => {
     const createArgs = makeDeployArgs();
     const func = xdr.HostFunction.hostFunctionTypeCreateContractV2(createArgs);

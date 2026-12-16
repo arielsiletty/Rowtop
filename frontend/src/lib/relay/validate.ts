@@ -172,7 +172,15 @@ function validateAuthorizedInvocation(
   const fn = invocation.function();
   const fnType = fn.switch().name;
   if (fnType === "sorobanAuthorizedFunctionTypeContractFn") {
-    validateInvokeCall(fn.contractFn(), action, config);
+    const call = fn.contractFn();
+    if (action === "rowtop-action" && depth > 0) {
+      // Funding a Rowtop loan nests the lender wallet's USDC transfer inside
+      // the Rowtop authorization tree. Only the configured USDC transfer may
+      // appear as a sub-invocation.
+      validateInvokeCall(call, "usdc-transfer", config);
+    } else {
+      validateInvokeCall(call, action, config);
+    }
   } else if (fnType === "sorobanAuthorizedFunctionTypeCreateContractV2HostFn") {
     if (action !== "wallet-deploy") {
       throw new RelayValidationError(

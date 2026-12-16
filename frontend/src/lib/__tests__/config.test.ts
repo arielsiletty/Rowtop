@@ -32,6 +32,7 @@ describe("getPublicConfig", () => {
       rpcUrl: "https://soroban-testnet.stellar.org",
       networkPassphrase: TESTNET_NETWORK_PASSPHRASE,
       rowtopContractId: DEFAULT_TESTNET_CONFIG.rowtopContractId,
+      oracleContractId: DEFAULT_TESTNET_CONFIG.oracleContractId,
       usdcContractId: DEFAULT_TESTNET_CONFIG.usdcContractId,
       walletWasmHash: DEFAULT_TESTNET_CONFIG.walletWasmHash,
       appOrigin: "http://localhost:3000",
@@ -129,6 +130,10 @@ describe("getPublicConfig", () => {
     expectConfigError(
       () => getPublicConfig({ NEXT_PUBLIC_ROWTOP_CONTRACT_ID: "GABC" }),
       "NEXT_PUBLIC_ROWTOP_CONTRACT_ID",
+    );
+    expectConfigError(
+      () => getPublicConfig({ NEXT_PUBLIC_ORACLE_CONTRACT_ID: "C123" }),
+      "NEXT_PUBLIC_ORACLE_CONTRACT_ID",
     );
     expectConfigError(
       () => getPublicConfig({ NEXT_PUBLIC_USDC_CONTRACT_ID: "C123" }),

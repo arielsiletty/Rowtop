@@ -14,6 +14,7 @@ export const DEFAULT_TESTNET_CONFIG = {
   rpcUrl: "https://soroban-testnet.stellar.org",
   networkPassphrase: TESTNET_NETWORK_PASSPHRASE,
   rowtopContractId: "CDKWC5RSF4J6ZFL3II2ASPDE7WTPAEAQYKJQBRF3AU7N3733DCWOFULD",
+  oracleContractId: "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
   usdcContractId: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   walletWasmHash: "97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf2c701daa764e",
   appOrigin: "http://localhost:3000",
@@ -25,6 +26,7 @@ export interface PublicConfig {
   rpcUrl: string;
   networkPassphrase: string;
   rowtopContractId: string;
+  oracleContractId: string;
   usdcContractId: string;
   walletWasmHash: string;
   appOrigin: string;
@@ -49,6 +51,7 @@ const browserSafeEnv: EnvLike = {
   NEXT_PUBLIC_RPC_URL: process.env.NEXT_PUBLIC_RPC_URL,
   NEXT_PUBLIC_NETWORK_PASSPHRASE: process.env.NEXT_PUBLIC_NETWORK_PASSPHRASE,
   NEXT_PUBLIC_ROWTOP_CONTRACT_ID: process.env.NEXT_PUBLIC_ROWTOP_CONTRACT_ID,
+  NEXT_PUBLIC_ORACLE_CONTRACT_ID: process.env.NEXT_PUBLIC_ORACLE_CONTRACT_ID,
   NEXT_PUBLIC_USDC_CONTRACT_ID: process.env.NEXT_PUBLIC_USDC_CONTRACT_ID,
   NEXT_PUBLIC_WALLET_WASM_HASH: process.env.NEXT_PUBLIC_WALLET_WASM_HASH,
   NEXT_PUBLIC_APP_ORIGIN: process.env.NEXT_PUBLIC_APP_ORIGIN,
@@ -120,6 +123,11 @@ export function getPublicConfig(env: EnvLike = browserSafeEnv): PublicConfig {
     "NEXT_PUBLIC_ROWTOP_CONTRACT_ID",
     DEFAULT_TESTNET_CONFIG.rowtopContractId,
   );
+  const oracleContractId = readNonEmpty(
+    env,
+    "NEXT_PUBLIC_ORACLE_CONTRACT_ID",
+    DEFAULT_TESTNET_CONFIG.oracleContractId,
+  );
   const usdcContractId = readNonEmpty(
     env,
     "NEXT_PUBLIC_USDC_CONTRACT_ID",
@@ -179,6 +187,7 @@ export function getPublicConfig(env: EnvLike = browserSafeEnv): PublicConfig {
     rpcUrl: rpc.origin,
     networkPassphrase,
     rowtopContractId: assertContractId("NEXT_PUBLIC_ROWTOP_CONTRACT_ID", rowtopContractId),
+    oracleContractId: assertContractId("NEXT_PUBLIC_ORACLE_CONTRACT_ID", oracleContractId),
     usdcContractId: assertContractId("NEXT_PUBLIC_USDC_CONTRACT_ID", usdcContractId),
     walletWasmHash: assertWasmHash("NEXT_PUBLIC_WALLET_WASM_HASH", walletWasmHashRaw),
     appOrigin: origin.origin,

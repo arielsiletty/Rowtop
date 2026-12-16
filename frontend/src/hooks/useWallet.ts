@@ -145,11 +145,30 @@ export function useWallet(language: MessageLanguage): UseWalletResult {
       const environment = await getPasskeyEnvironment();
       if (cancelled) return;
       setEnv(environment);
-      setSession(loadSession());
+      const storedSession = loadSession();
+      // The PasskeyKit singleton keeps the connected wallet across client-side
+      // route changes. Adopt it on mount so navigating between pages does not
+      // require reconnecting the same active wallet.
+      const connected = await readConnectedWallet();
+      if (cancelled) return;
+      if (environment.supported && connected) {
+        const adopted = storedSession?.keyId === connected.keyId ? storedSession : connected;
+        setActive(adopted);
+        saveSession(adopted);
+        setSession(adopted);
+      } else {
+        setSession(storedSession);
+      }
       const list = await listStoredWallets();
       if (cancelled) return;
       setStored(list);
-      setStatus(environment.supported ? "disconnected" : "unsupported");
+      setStatus(
+        environment.supported
+          ? environment.supported && connected
+            ? "connected"
+            : "disconnected"
+          : "unsupported",
+      );
     })();
     return () => {
       cancelled = true;
