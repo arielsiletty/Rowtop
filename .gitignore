@@ -1,3 +1,11 @@
 /docs/
 /AGENTS.md
 /target/
+/frontend/node_modules/
+/frontend/.next/
+/frontend/out/
+/frontend/.env*
+!/frontend/.env.example
+*.log
+.DS_Store
+*.tsbuildinfo
