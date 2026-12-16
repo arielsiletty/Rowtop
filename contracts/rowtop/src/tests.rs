@@ -12,6 +12,7 @@ use crate::{
     pricing::PriceSnapshot,
 };
 
+mod funding;
 mod loans;
 
 const LEDGER_TIME: u64 = 10_000;

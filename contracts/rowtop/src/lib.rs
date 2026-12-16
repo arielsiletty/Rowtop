@@ -1,7 +1,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    Address, Env, Executable, contract, contracterror, contractimpl, contracttype, token,
+    Address, Env, Executable, contract, contracterror, contractevent, contractimpl, contracttype,
+    token,
 };
 
 pub mod oracle;
@@ -30,6 +31,9 @@ pub enum Error {
     LoanNotFound = 13,
     InvalidLoanStatus = 14,
     MissingLoanCounter = 15,
+    InvalidMaxAmount = 16,
+    FundingLimitExceeded = 17,
+    TransferFailed = 18,
 }
 
 #[contracttype]
@@ -51,6 +55,22 @@ pub struct Loan {
     pub remaining_ug: i128,
     pub due_ts: u64,
     pub status: LoanStatus,
+}
+
+#[contractevent(topics = ["funded"])]
+pub struct Funded {
+    #[topic]
+    pub loan_id: u64,
+    pub lender: Address,
+    pub borrower: Address,
+    pub principal_ug: i128,
+    pub remaining_ug: i128,
+    pub status: LoanStatus,
+    pub amount: i128,
+    pub price: i128,
+    pub price_decimals: u32,
+    pub price_ts: u64,
+    pub ledger_ts: u64,
 }
 
 #[contracttype]
@@ -164,9 +184,54 @@ impl Rowtop {
         }
 
         loan.status = LoanStatus::Accepted;
-        env.storage().persistent().set(&key, &loan);
-        extend_persistent_ttl(&env, &key);
-        extend_instance_ttl(&env);
+        save_loan(&env, &key, &loan);
+        Ok(())
+    }
+
+    /// Funds an Accepted loan using at most max_amount in 10^-7 USDC units.
+    pub fn fund(env: Env, loan_id: u64, max_amount: i128) -> Result<(), Error> {
+        let key = DataKey::Loan(loan_id);
+        let mut loan = load_loan(&env, &key)?;
+        loan.lender.require_auth();
+        if loan.status != LoanStatus::Accepted {
+            return Err(Error::InvalidLoanStatus);
+        }
+        if max_amount <= 0 {
+            return Err(Error::InvalidMaxAmount);
+        }
+
+        let config = load_config(&env)?;
+        let price = oracle::read_price(&env, &config.oracle, config.max_age)?;
+        let amount = price.ug_to_usdc(loan.principal_ug)?;
+        if amount > max_amount {
+            return Err(Error::FundingLimitExceeded);
+        }
+
+        if token::Client::new(&env, &config.token).try_transfer(
+            &loan.lender,
+            &loan.borrower,
+            &amount,
+        ) != Ok(Ok(()))
+        {
+            return Err(Error::TransferFailed);
+        }
+
+        loan.status = LoanStatus::Active;
+        save_loan(&env, &key, &loan);
+        Funded {
+            loan_id,
+            lender: loan.lender,
+            borrower: loan.borrower,
+            principal_ug: loan.principal_ug,
+            remaining_ug: loan.remaining_ug,
+            status: loan.status,
+            amount,
+            price: price.data().price,
+            price_decimals: price.decimals(),
+            price_ts: price.data().timestamp,
+            ledger_ts: env.ledger().timestamp(),
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -184,13 +249,16 @@ impl Rowtop {
         if amount < 0 {
             return Err(Error::NegativeAmount);
         }
-        let config: Config = env
-            .storage()
-            .instance()
-            .get(&DataKey::Config)
-            .ok_or(Error::InvalidConfig)?;
+        let config = load_config(&env)?;
         oracle::read_price(&env, &config.oracle, config.max_age)?.usdc_to_ug(amount)
     }
+}
+
+fn load_config(env: &Env) -> Result<Config, Error> {
+    env.storage()
+        .instance()
+        .get(&DataKey::Config)
+        .ok_or(Error::InvalidConfig)
 }
 
 fn load_loan(env: &Env, key: &DataKey) -> Result<Loan, Error> {
@@ -198,6 +266,12 @@ fn load_loan(env: &Env, key: &DataKey) -> Result<Loan, Error> {
         .persistent()
         .get(key)
         .ok_or(Error::LoanNotFound)
+}
+
+fn save_loan(env: &Env, key: &DataKey, loan: &Loan) {
+    env.storage().persistent().set(key, loan);
+    extend_persistent_ttl(env, key);
+    extend_instance_ttl(env);
 }
 
 fn extend_instance_ttl(env: &Env) {
