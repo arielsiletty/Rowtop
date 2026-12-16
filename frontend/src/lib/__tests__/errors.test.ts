@@ -34,6 +34,16 @@ describe("classifyWalletError", () => {
     expect(info.code).toBe("WEBAUTHN_TIMEOUT");
   });
 
+  it("classifies prompt timeouts wrapped by Passkey Kit validation errors", () => {
+    const wrapped = kitError(8003, "WebAuthn authentication failed", {
+      cause: "Operation timed out after 30000ms",
+    });
+    const info = classifyWalletError(wrapped, "id");
+    expect(info.kind).toBe("prompt_timeout");
+    expect(info.code).toBe("WEBAUTHN_TIMEOUT");
+    expect(info.title).toBe("Waktu prompt passkey habis");
+  });
+
   it("handles AbortError and user denial text", () => {
     expect(classifyWalletError(dom("AbortError", "The user aborted a request.")).kind).toBe(
       "cancelled",

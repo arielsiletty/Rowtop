@@ -334,6 +334,11 @@ export function classifyWalletError(error: unknown, language: MessageLanguage = 
   const isTimeout =
     matchesText(lower, /timed out|timeout|time out/) &&
     !lower.includes("either timed out or was not allowed");
+  // Passkey Kit wraps WebAuthn failures in a ValidationError (8003) whose
+  // cause is only the original message string, so the NotAllowedError name is
+  // no longer present. Preserve the distinct prompt-timeout classification.
+  const isWrappedTimeout =
+    isTimeout && (code === 8003 || code === 3001 || code === 3002);
   const isUnsupported =
     text.names.includes("NotSupportedError") ||
     text.names.includes("SecurityError") ||
@@ -371,7 +376,7 @@ export function classifyWalletError(error: unknown, language: MessageLanguage = 
   } else if (isUnsupported) {
     kind = "unsupported";
     codeLabel = "WEBAUTHN_NOT_SUPPORTED";
-  } else if (isDomCancel || code === 3001 || code === 3002) {
+  } else if (isDomCancel || isWrappedTimeout || code === 3001 || code === 3002) {
     kind = isTimeout ? "prompt_timeout" : "cancelled";
     codeLabel = isTimeout ? "WEBAUTHN_TIMEOUT" : "WEBAUTHN_CANCELLED";
   } else if (code === 4001 || code === 4003 || code === 4005) {
