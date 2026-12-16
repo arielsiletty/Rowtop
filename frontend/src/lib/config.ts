@@ -19,8 +19,12 @@ export const DEFAULT_TESTNET_CONFIG = {
   walletWasmHash: "97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf2c701daa764e",
   appOrigin: "http://localhost:3000",
   rpId: "localhost",
+  deploymentLedger: 6_281_232,
+  repaySlippageBps: 100,
   relayerTimeoutMs: 45_000,
 } as const;
+
+export const MAX_REPAY_SLIPPAGE_BPS = 5_000;
 
 export interface PublicConfig {
   rpcUrl: string;
@@ -31,6 +35,8 @@ export interface PublicConfig {
   walletWasmHash: string;
   appOrigin: string;
   rpId: string;
+  deploymentLedger: number;
+  repaySlippageBps: number;
   timeoutInSeconds: number;
 }
 
@@ -56,6 +62,8 @@ const browserSafeEnv: EnvLike = {
   NEXT_PUBLIC_WALLET_WASM_HASH: process.env.NEXT_PUBLIC_WALLET_WASM_HASH,
   NEXT_PUBLIC_APP_ORIGIN: process.env.NEXT_PUBLIC_APP_ORIGIN,
   NEXT_PUBLIC_RP_ID: process.env.NEXT_PUBLIC_RP_ID,
+  NEXT_PUBLIC_DEPLOYMENT_LEDGER: process.env.NEXT_PUBLIC_DEPLOYMENT_LEDGER,
+  NEXT_PUBLIC_REPAY_SLIPPAGE_BPS: process.env.NEXT_PUBLIC_REPAY_SLIPPAGE_BPS,
 };
 
 export class ConfigError extends Error {
@@ -107,6 +115,25 @@ function assertWasmHash(field: string, value: string): string {
   return normalized;
 }
 
+function parseIntegerInRange(
+  field: string,
+  raw: string,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  if (!/^\d+$/.test(trimmed)) {
+    throw new ConfigError(field, `${field} harus berupa bilangan bulat`);
+  }
+  const value = Number(trimmed);
+  if (!Number.isSafeInteger(value) || value < min || value > max) {
+    throw new ConfigError(field, `${field} harus di antara ${min} dan ${max}`);
+  }
+  return value;
+}
+
 /**
  * Resolve and validate public configuration. Safe to call at module/boot time
  * on the server and inside the browser.
@@ -144,6 +171,20 @@ export function getPublicConfig(env: EnvLike = browserSafeEnv): PublicConfig {
     DEFAULT_TESTNET_CONFIG.appOrigin,
   ).replace(/\/+$/, "");
   const rpId = readNonEmpty(env, "NEXT_PUBLIC_RP_ID", DEFAULT_TESTNET_CONFIG.rpId).toLowerCase();
+  const deploymentLedger = parseIntegerInRange(
+    "NEXT_PUBLIC_DEPLOYMENT_LEDGER",
+    env.NEXT_PUBLIC_DEPLOYMENT_LEDGER ?? "",
+    DEFAULT_TESTNET_CONFIG.deploymentLedger,
+    1,
+    9_999_999_999,
+  );
+  const repaySlippageBps = parseIntegerInRange(
+    "NEXT_PUBLIC_REPAY_SLIPPAGE_BPS",
+    env.NEXT_PUBLIC_REPAY_SLIPPAGE_BPS ?? "",
+    DEFAULT_TESTNET_CONFIG.repaySlippageBps,
+    0,
+    MAX_REPAY_SLIPPAGE_BPS,
+  );
 
   const rpc = assertHttpsUrl("NEXT_PUBLIC_RPC_URL", rpcUrl);
   if (rpc.pathname !== "/" || rpc.search || rpc.hash) {
@@ -192,6 +233,8 @@ export function getPublicConfig(env: EnvLike = browserSafeEnv): PublicConfig {
     walletWasmHash: assertWasmHash("NEXT_PUBLIC_WALLET_WASM_HASH", walletWasmHashRaw),
     appOrigin: origin.origin,
     rpId,
+    deploymentLedger,
+    repaySlippageBps,
     timeoutInSeconds: 30,
   };
 }

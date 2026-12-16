@@ -37,8 +37,33 @@ describe("getPublicConfig", () => {
       walletWasmHash: DEFAULT_TESTNET_CONFIG.walletWasmHash,
       appOrigin: "http://localhost:3000",
       rpId: "localhost",
+      deploymentLedger: 6_281_232,
+      repaySlippageBps: 100,
       timeoutInSeconds: 30,
     });
+  });
+
+  it("validates deployment ledger and repayment slippage bounds", () => {
+    const config = getPublicConfig({
+      NEXT_PUBLIC_DEPLOYMENT_LEDGER: "7000000",
+      NEXT_PUBLIC_REPAY_SLIPPAGE_BPS: "250",
+    });
+    expect(config.deploymentLedger).toBe(7_000_000);
+    expect(config.repaySlippageBps).toBe(250);
+    expect(getPublicConfig({ NEXT_PUBLIC_REPAY_SLIPPAGE_BPS: "0" }).repaySlippageBps).toBe(0);
+    expect(getPublicConfig({ NEXT_PUBLIC_REPAY_SLIPPAGE_BPS: "5000" }).repaySlippageBps).toBe(5000);
+    for (const bad of ["abc", "0", "-1", "1.5", "10000000000"]) {
+      expectConfigError(
+        () => getPublicConfig({ NEXT_PUBLIC_DEPLOYMENT_LEDGER: bad }),
+        "NEXT_PUBLIC_DEPLOYMENT_LEDGER",
+      );
+    }
+    for (const bad of ["abc", "-1", "5001", "1.5"]) {
+      expectConfigError(
+        () => getPublicConfig({ NEXT_PUBLIC_REPAY_SLIPPAGE_BPS: bad }),
+        "NEXT_PUBLIC_REPAY_SLIPPAGE_BPS",
+      );
+    }
   });
 
   it("normalizes wasm hash casing and trims trailing origin slashes", () => {

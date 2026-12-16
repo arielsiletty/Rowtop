@@ -46,10 +46,29 @@ function toTxError(info: LoanErrorInfo): TxError {
   };
 }
 
+export interface ConfirmedActionInfo {
+  hash?: string;
+  ledger?: number;
+}
+
 export interface UseLoanActionOptions {
   active: ActiveWallet | null;
   language: MessageLanguage;
-  onConfirmed?: (action: RowtopAction | null) => void;
+  onConfirmed?: (action: RowtopAction | null, info?: ConfirmedActionInfo) => void;
+  /**
+   * Runs before the transaction enters simulation. Return false to abort
+   * without opening a transaction panel (for example to refresh an expired
+   * repayment quote and require fresh approval).
+   */
+  onPreSimulation?: (action: RowtopAction) => Promise<boolean> | boolean;
+  /**
+   * Runs when simulation fails before signing. Return true when the failure
+   * was handled (the tx panel resets to idle instead of showing an error).
+   */
+  onSimulationFailure?: (
+    info: LoanErrorInfo,
+    action: RowtopAction,
+  ) => Promise<boolean> | boolean;
 }
 
 export interface UseLoanActionResult {
@@ -88,6 +107,8 @@ export function useLoanAction({
   active,
   language,
   onConfirmed,
+  onPreSimulation,
+  onSimulationFailure,
 }: UseLoanActionOptions): UseLoanActionResult {
   const [tx, setTx] = useState<TxState>(() => initialTxState());
   const [notice, setNotice] = useState<string | null>(null);
@@ -102,6 +123,10 @@ export function useLoanAction({
   languageRef.current = language;
   const onConfirmedRef = useRef(onConfirmed);
   onConfirmedRef.current = onConfirmed;
+  const onPreSimulationRef = useRef(onPreSimulation);
+  onPreSimulationRef.current = onPreSimulation;
+  const onSimulationFailureRef = useRef(onSimulationFailure);
+  onSimulationFailureRef.current = onSimulationFailure;
   const busyRef = useRef(false);
   const lastActionRef = useRef<RowtopAction | null>(null);
   const lastConfirmedActionRef = useRef<RowtopAction | null>(null);
@@ -145,9 +170,13 @@ export function useLoanAction({
       busyRef.current = true;
       setNotice(null);
       setCheckingNotified(false);
-      lastActionRef.current = action;
 
       try {
+        if (onPreSimulationRef.current) {
+          const proceed = await onPreSimulationRef.current(action);
+          if (!proceed) return;
+        }
+        lastActionRef.current = action;
         dispatch({ type: "START_SIMULATION", at: Date.now() });
         const built = await buildRowtopActionTx(action, lang);
         if (built.proposedLoanId !== undefined) {
@@ -252,7 +281,10 @@ export function useLoanAction({
             at: Date.now(),
           });
           lastConfirmedActionRef.current = action;
-          onConfirmedRef.current?.(action);
+          onConfirmedRef.current?.(action, {
+            hash: res.hash,
+            ...(res.ledger !== undefined ? { ledger: res.ledger } : {}),
+          });
           return;
         }
 
@@ -270,7 +302,10 @@ export function useLoanAction({
             at: Date.now(),
           });
           lastConfirmedActionRef.current = action;
-          onConfirmedRef.current?.(action);
+          onConfirmedRef.current?.(action, {
+            hash: res.hash,
+            ...(polled.result.ledger !== undefined ? { ledger: polled.result.ledger } : {}),
+          });
           return;
         }
         if (polled.result.status === "failed") {
@@ -306,11 +341,26 @@ export function useLoanAction({
               );
         const currentStage = txRef.current.stage;
         if (currentStage === "simulating") {
-          dispatch({
-            type: "SIMULATION_FAILED",
-            error: toTxError(info),
-            at: Date.now(),
-          });
+          let handled = false;
+          if (onSimulationFailureRef.current) {
+            try {
+              handled = await onSimulationFailureRef.current(info, action);
+            } catch {
+              handled = false;
+            }
+          }
+          if (handled) {
+            lastActionRef.current = null;
+            if (txRef.current.stage === "simulating") {
+              dispatch({ type: "RESET", at: Date.now() });
+            }
+          } else {
+            dispatch({
+              type: "SIMULATION_FAILED",
+              error: toTxError(info),
+              at: Date.now(),
+            });
+          }
         } else if (currentStage === "awaiting_signature") {
           dispatch({
             type: "SIGN_FAILED",
@@ -354,7 +404,10 @@ export function useLoanAction({
           at: Date.now(),
         });
         setNotice(lang === "id" ? "Transaksi terkonfirmasi di RPC." : "Transaction confirmed on RPC.");
-        onConfirmedRef.current?.(lastActionRef.current);
+        onConfirmedRef.current?.(lastActionRef.current, {
+          hash: checked.hash,
+          ...(checked.ledger !== undefined ? { ledger: checked.ledger } : {}),
+        });
       } else if (checked.status === "failed") {
         const info = fromWalletError(describeRelayErrorCode("TX_FAILED", lang), lang);
         dispatch({ type: "FAILED", error: toTxError(info), at: Date.now() });

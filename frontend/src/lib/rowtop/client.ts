@@ -19,6 +19,7 @@ import {
   type LoanErrorInfo,
 } from "./errors";
 import { MAX_PRICE_AGE_SECONDS, isValidOracleDecimals } from "./grams";
+import { computeRepayPreview, type RepayPreview, type RepayPreviewFailure } from "./repay";
 
 type RowtopSdkClient = Client & RowtopContract;
 type OracleSdkClient = Client & OracleContract;
@@ -377,6 +378,227 @@ export async function fetchGoldPrice(): Promise<GoldPriceState> {
   }
 }
 
+function latestLedgerOfTx(tx: AssembledTransaction<unknown>): number | null {
+  const simulation = (tx as { simulation?: { latestLedger?: unknown } }).simulation;
+  const latest = Number(simulation?.latestLedger);
+  return Number.isSafeInteger(latest) && latest > 0 ? latest : null;
+}
+
+async function fetchLedgerCloseTime(ledgerSequence: number): Promise<bigint | null> {
+  const response = await getServer().getLedgers({
+    startLedger: ledgerSequence,
+    pagination: { limit: 1 },
+  });
+  const ledger =
+    response.ledgers.find((item) => item.sequence === ledgerSequence) ?? response.ledgers[0];
+  if (!ledger || ledger.sequence !== ledgerSequence) return null;
+  const closeTime = Number(ledger.ledgerCloseTime);
+  if (!Number.isFinite(closeTime) || closeTime <= 0) return null;
+  return BigInt(Math.floor(closeTime));
+}
+
+function quoteLedgerMismatchError(language: MessageLanguage): LoanErrorInfo {
+  return {
+    code: "QUOTE_LEDGER_MISMATCH",
+    title: language === "id" ? "Quote belum konsisten" : "Quote is not consistent yet",
+    message:
+      language === "id"
+        ? "Simulasi harga dan cicilan belum dibaca pada ledger RPC yang sama."
+        : "The price and repayment simulations were not read from the same RPC ledger.",
+    nextStep:
+      language === "id"
+        ? "Tidak ada yang ditandatangani. Coba muat pratinjau lagi beberapa saat lagi."
+        : "Nothing was signed. Try loading the preview again in a moment.",
+    retryable: true,
+    source: "network",
+  };
+}
+
+function repayPreviewFailureError(
+  failure: RepayPreviewFailure,
+  language: MessageLanguage,
+): LoanErrorInfo {
+  if (failure.kind === "invalid_amount") return describeRowtopError(19, language);
+  if (failure.kind === "too_small") return describeRowtopError(22, language);
+  if (failure.kind === "remaining_zero") return describeRowtopError(21, language);
+  if (failure.kind === "invalid_snapshot") {
+    return {
+      code: "REPAY_PREVIEW_INVALID",
+      title: language === "id" ? "Pratinjau cicilan tidak valid" : "Invalid repayment preview",
+      message:
+        language === "id"
+          ? "Data simulasi cicilan tidak konsisten dengan sisa pinjaman."
+          : "The simulated repayment does not match the remaining loan balance.",
+      nextStep:
+        language === "id"
+          ? "Muat ulang detail pinjaman lalu hitung pratinjau baru."
+          : "Reload the loan detail and calculate a fresh preview.",
+      retryable: true,
+      source: "validation",
+    };
+  }
+  if (failure.kind === "price") {
+    const codeByReason: Record<typeof failure.reason, number> = {
+      missing: 4,
+      invalid: 5,
+      unsupported: 8,
+      future: 6,
+      stale: 7,
+      unavailable: 3,
+    };
+    return describeRowtopError(codeByReason[failure.reason], language);
+  }
+  return describeRowtopError(3, language);
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export interface RepayPreviewInput {
+  loanId: bigint;
+  amount: bigint;
+  remainingUg: bigint;
+  toleranceBps: number;
+  language?: MessageLanguage;
+}
+
+/**
+ * Build a repayment preview from task-02 read/simulation rules:
+ * quote(amount), oracle.lastprice(XAU), oracle.decimals(), and a repay(...,
+ * min_ug = 0) simulation must all succeed on the same latestLedger, then the
+ * close time of that ledger is read through getLedgers for price age and the
+ * 15-minute freshness rule. The actual `min_ug` is attached later and the
+ * action is simulated again before signing.
+ */
+export async function fetchRepayPreview(input: RepayPreviewInput): Promise<RepayPreview> {
+  const language = input.language ?? "id";
+  const attempts = 3;
+  let lastFailure: "mismatch" | "ledger_time" | null = null;
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    let quoteTx: AssembledTransaction<unknown>;
+    let priceTx: AssembledTransaction<unknown>;
+    let decimalsTx: AssembledTransaction<unknown>;
+    let repayTx: AssembledTransaction<unknown>;
+    try {
+      const [rowtop, oracle] = await Promise.all([getRowtopClient(), getOracleClient()]);
+      const [rawQuote, rawPrice, rawDecimals, rawRepay] = await Promise.all([
+        rowtop.quote({ amount: input.amount }),
+        oracle.lastprice({ asset: { tag: "Other", values: ["XAU"] } }),
+        oracle.decimals(),
+        rowtop.repay({
+          loan_id: input.loanId,
+          amount: input.amount,
+          min_ug: 0n,
+        }),
+      ]);
+      quoteTx = rawQuote as unknown as AssembledTransaction<unknown>;
+      priceTx = rawPrice as unknown as AssembledTransaction<unknown>;
+      decimalsTx = rawDecimals as unknown as AssembledTransaction<unknown>;
+      repayTx = rawRepay as unknown as AssembledTransaction<unknown>;
+    } catch (error) {
+      if (error instanceof RowtopActionError) throw error;
+      throw new RowtopActionError(networkError(language));
+    }
+
+    try {
+      const quoteError = simulationErrorInfo(quoteTx, language);
+      if (quoteError) throw new RowtopActionError(quoteError);
+      const priceError = simulationErrorInfo(priceTx, language);
+      if (priceError) throw new RowtopActionError(priceError);
+      const decimalsError = simulationErrorInfo(decimalsTx, language);
+      if (decimalsError) throw new RowtopActionError(decimalsError);
+      const repayError = simulationErrorInfo(repayTx, language);
+      if (repayError) throw new RowtopActionError(repayError);
+
+      const ledgers = [quoteTx, priceTx, decimalsTx, repayTx].map(latestLedgerOfTx);
+      if (ledgers.some((ledger) => ledger === null)) {
+        lastFailure = "mismatch";
+        if (attempt < attempts - 1) await delay(150);
+        continue;
+      }
+      const ledgerSequence = ledgers[0]!;
+      if (ledgers.some((ledger) => ledger !== ledgerSequence)) {
+        lastFailure = "mismatch";
+        if (attempt < attempts - 1) await delay(150);
+        continue;
+      }
+
+      const quotedUg = toBigIntValue(unwrapResult<unknown>(quoteTx, language));
+      const simulatedUgPaid = toBigIntValue(unwrapResult<unknown>(repayTx, language));
+      const rawPriceValue = priceTx.result as
+        | { price?: unknown; timestamp?: unknown }
+        | null
+        | undefined;
+      const rawDecimalsValue = decimalsTx.result;
+      if (!rawPriceValue) {
+        throw new RowtopActionError(describeRowtopError(4, language));
+      }
+      let price: bigint;
+      let priceTs: bigint;
+      try {
+        price = toBigIntValue(rawPriceValue.price);
+        priceTs = toBigIntValue(rawPriceValue.timestamp);
+      } catch {
+        throw new RowtopActionError(describeRowtopError(5, language));
+      }
+      const decimals = Number(rawDecimalsValue);
+      if (price <= 0n) {
+        throw new RowtopActionError(describeRowtopError(5, language));
+      }
+      if (!isValidOracleDecimals(decimals)) {
+        throw new RowtopActionError(describeRowtopError(8, language));
+      }
+
+      let ledgerTime: bigint | null = null;
+      try {
+        ledgerTime = await fetchLedgerCloseTime(ledgerSequence);
+      } catch {
+        ledgerTime = null;
+      }
+      if (ledgerTime === null) {
+        lastFailure = "ledger_time";
+        if (attempt < attempts - 1) await delay(150);
+        continue;
+      }
+
+      const computed = computeRepayPreview({
+        amount: input.amount,
+        remainingUg: input.remainingUg,
+        quotedUg,
+        simulatedUgPaid,
+        price,
+        decimals,
+        priceTs,
+        ledgerSequence,
+        ledgerTime,
+        fetchedAtMs: Date.now(),
+        toleranceBps: input.toleranceBps,
+      });
+      if (!computed.ok) {
+        throw new RowtopActionError(repayPreviewFailureError(computed.failure, language));
+      }
+      return computed.preview;
+    } catch (error) {
+      if (error instanceof RowtopActionError) throw error;
+      throw new RowtopActionError(networkError(language));
+    }
+  }
+
+  if (lastFailure === "ledger_time") {
+    throw new RowtopActionError({
+      ...networkError(language),
+      code: "LEDGER_CLOSE_TIME_UNAVAILABLE",
+      message:
+        language === "id"
+          ? "Waktu tutup ledger untuk quote tidak dapat dibaca dari RPC."
+          : "The quote ledger close time could not be read from RPC.",
+    });
+  }
+  throw new RowtopActionError(quoteLedgerMismatchError(language));
+}
+
 export type RowtopAction =
   | {
       type: "propose";
@@ -387,6 +609,7 @@ export type RowtopAction =
     }
   | { type: "accept"; loanId: bigint }
   | { type: "fund"; loanId: bigint; maxAmount: bigint }
+  | { type: "repay"; loanId: bigint; amount: bigint; minUg: bigint }
   | { type: "forgive"; loanId: bigint; ug: bigint }
   | { type: "cancel"; loanId: bigint };
 
@@ -436,6 +659,16 @@ export async function buildRowtopActionTx(
         const built = await client.fund({
           loan_id: action.loanId,
           max_amount: action.maxAmount,
+        });
+        tx = built as unknown as AssembledTransaction<unknown>;
+        unwrapResult<unknown>(tx, language);
+        break;
+      }
+      case "repay": {
+        const built = await client.repay({
+          loan_id: action.loanId,
+          amount: action.amount,
+          min_ug: action.minUg,
         });
         tx = built as unknown as AssembledTransaction<unknown>;
         unwrapResult<unknown>(tx, language);

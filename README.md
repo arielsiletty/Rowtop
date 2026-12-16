@@ -66,6 +66,12 @@ Metadata harga hanya ada pada `funded` dan `repaid`: `price: i128` adalah harga 
 
 Versi skema dipetakan dari ABI WASM deployment yang diindeks, bukan field pada event. Untuk deployment dengan skema berbeda, gunakan decoder sesuai ABI deployment itu. Ambil hash transaksi dari `txHash` pada metadata event RPC; jika perlu lookup, cocokkan event dengan metadata transaksi yang berhasil untuk kontrak dan ledger yang sama.
 
+### Indeks riwayat frontend
+
+Frontend Next.js menyimpan salinan event Rowtop di penyimpanan persisten server (`frontend/.data/loan-index.json`, dapat diubah lewat `ROWTOP_INDEX_PATH` server-only; jangan commit isinya). Saat server mulai, pengindeks membaca `getEvents` dengan filter ID kontrak Rowtop sejak `NEXT_PUBLIC_DEPLOYMENT_LEDGER`, lalu menyimpan ulang event yang sudah dinormalisasi, deduplikasi berdasarkan ID event, dan checkpoint `lastScannedLedger` secara atomik. Pengindeks berjalan berkala dan juga dipicu lewat `/api/index`; daftar per dompet hanya memakai indeks sebagai sumber ID kandidat, sedangkan saldo dan status setiap pinjaman selalu dibaca ulang dari `get_loan`.
+
+Jika metadata RPC tidak memuat hash transaksi, indeks mencoba lookup ke transaksi sukses pada ledger yang sama; bila tetap tidak tersedia, event disimpan tanpa hash dan ditandai menunggu sinkronisasi ulang, tanpa menebak. Event yang sudah keluar dari jendela retensi RPC (`oldestLedger`) tidak dihapus dari salinan lokal. Bila ada rentang ledger yang tidak sempat diindeks sebelum keluar dari retensi, checkpoint mencatat celah tersebut dan UI menampilkan peringatan cakupan. Sumber arsip yang diperlukan untuk menutup celah adalah riwayat transaksi Stellar Expert testnet atau ekspor arsip event; MVP ini tidak mengimpor arsip secara otomatis.
+
 ### Harga dan error
 
 `quote` memakai `lastprice(Other("XAU"))`: harga mentah `P` mewakili `P / 10^d` USD per troy ounce (31,1034768 g), dengan `d` dari `decimals()` dan rentang `0..=18` (Reflector testnet memakai 14). Umur dihitung dari waktu ledger dikurangi timestamp oracle, keduanya dalam detik Unix. Harga dengan umur tepat `max_age` masih diterima. Asumsi: 1 USDC = 1 USD.

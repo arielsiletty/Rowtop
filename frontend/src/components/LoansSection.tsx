@@ -24,6 +24,28 @@ export default function LoansSection() {
   const activeAddress = wallet.active?.contractId;
   const loans = useMemo(() => [...list.lending, ...list.borrowing], [list.lending, list.borrowing]);
 
+  const formatSyncedAt = (iso: string | null): string => {
+    if (!iso) return dashboard.indexStatusNever;
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return iso;
+    return formatDateTimeWithZone(BigInt(Math.floor(ms / 1000)), language);
+  };
+
+  const indexStatusLabel =
+    list.indexStatus === "ready"
+      ? dashboard.indexStatusReady
+      : list.indexStatus === "syncing"
+        ? dashboard.indexStatusSyncing
+        : list.indexStatus === "unavailable"
+          ? dashboard.indexStatusUnavailable
+          : null;
+  const indexStatusClass =
+    list.indexStatus === "ready"
+      ? "connected"
+      : list.indexStatus === "syncing"
+        ? "connecting"
+        : "unsupported";
+
   const openLoan = (id: string) => {
     const parsed = parseLoanId(id);
     if (!parsed) {
@@ -175,6 +197,24 @@ export default function LoansSection() {
                 </span>
                 <code>{activeAddress}</code>
               </p>
+
+              {indexStatusLabel ? (
+                <div className="loan-index-status" role="status">
+                  <span className="meta-label" style={{ marginBottom: 0 }}>
+                    {dashboard.indexStatusLabel}
+                  </span>
+                  <span className={`status-pill ${indexStatusClass}`}>{indexStatusLabel}</span>
+                  <span className="field-hint">
+                    {dashboard.indexStatusSyncedAt}: {formatSyncedAt(list.syncedAt)}
+                    {list.coverageStartLedger !== null
+                      ? ` · ${dashboard.indexStatusCoverage}: ${list.coverageStartLedger}`
+                      : null}
+                    {list.source === "local-fallback"
+                      ? ` · ${dashboard.indexStatusSourceLocal}`
+                      : null}
+                  </span>
+                </div>
+              ) : null}
 
               {list.status === "loading" ? (
                 <p className="card-lead" role="status">

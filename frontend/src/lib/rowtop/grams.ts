@@ -76,6 +76,57 @@ export function isValidOracleDecimals(decimals: number): boolean {
   return Number.isInteger(decimals) && decimals >= 0 && decimals <= MAX_ORACLE_DECIMALS;
 }
 
+function formatScaledInteger(units: bigint, fractionDigits: number): string {
+  const negative = units < 0n;
+  const abs = negative ? -units : units;
+  if (fractionDigits <= 0) return `${negative ? "-" : ""}${abs.toString()}`;
+  const scale = 10n ** BigInt(fractionDigits);
+  const whole = abs / scale;
+  const fraction = (abs % scale).toString().padStart(fractionDigits, "0");
+  return `${negative ? "-" : ""}${whole.toString()}.${fraction}`;
+}
+
+/** Format a raw oracle price (USD per troy ounce) with fixed decimals, half-up. */
+export function formatUsdPricePerOunce(
+  price: bigint,
+  decimals: number,
+  fractionDigits = 2,
+): string {
+  if (price < 0n || !isValidOracleDecimals(decimals)) {
+    throw new Error("Invalid price snapshot");
+  }
+  const den = 10n ** BigInt(decimals);
+  const scale = 10n ** BigInt(fractionDigits);
+  const rounded = (2n * price * scale + den) / (2n * den);
+  return formatScaledInteger(rounded, fractionDigits);
+}
+
+/** Convert the raw oracle price to USD per gram of gold, rounded half-up. */
+export function formatUsdPricePerGram(
+  price: bigint,
+  decimals: number,
+  fractionDigits = 2,
+): string {
+  if (price < 0n || !isValidOracleDecimals(decimals)) {
+    throw new Error("Invalid price snapshot");
+  }
+  const scale = 10n ** BigInt(fractionDigits);
+  const numerator = price * 10_000_000n * scale;
+  const denominator = 10n ** BigInt(decimals) * TROY_OUNCE_FACTOR;
+  const rounded = (2n * numerator + denominator) / (2n * denominator);
+  return formatScaledInteger(rounded, fractionDigits);
+}
+
+/** Format a basis-point tolerance as a compact percentage, e.g. 100 -> "1". */
+export function formatTolerancePercent(bps: number): string {
+  if (!Number.isInteger(bps) || bps < 0) return "0";
+  const whole = Math.floor(bps / 100);
+  const fraction = String(bps % 100)
+    .padStart(2, "0")
+    .replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : String(whole);
+}
+
 function conversionFactors(
   price: bigint,
   decimals: number,

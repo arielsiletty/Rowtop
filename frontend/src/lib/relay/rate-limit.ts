@@ -61,6 +61,7 @@ export const RELAY_RATE_LIMITS = {
   perIp: { limit: 30, windowMs: 60_000 },
   global: { limit: 180, windowMs: 60_000 },
   statusPerIp: { limit: 120, windowMs: 60_000 },
+  indexPerIp: { limit: 120, windowMs: 60_000 },
 } as const;
 
 export const relayIpLimiter = new SlidingWindowRateLimiter(
@@ -74,6 +75,10 @@ export const relayGlobalLimiter = new SlidingWindowRateLimiter(
 export const statusLimiter = new SlidingWindowRateLimiter(
   RELAY_RATE_LIMITS.statusPerIp.limit,
   RELAY_RATE_LIMITS.statusPerIp.windowMs,
+);
+export const indexLimiter = new SlidingWindowRateLimiter(
+  RELAY_RATE_LIMITS.indexPerIp.limit,
+  RELAY_RATE_LIMITS.indexPerIp.windowMs,
 );
 
 export function extractClientIp(request: Request): string {

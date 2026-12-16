@@ -1493,6 +1493,106 @@ footer small {
   display: block;
 }
 
+.loan-index-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--td-surface);
+}
+
+.loan-tolerance-box {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--td-surface);
+  display: grid;
+  gap: 6px;
+}
+
+.loan-repay-preview {
+  display: grid;
+  gap: 12px;
+}
+
+.loan-timeline-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+}
+
+.loan-timeline-meta dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.loan-timeline-meta dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.loan-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 12px;
+}
+
+.loan-timeline-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--paper);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.loan-timeline-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.loan-timeline-hash {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.loan-proof-box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--td-surface);
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.loan-proof-box .card-head {
+  margin-bottom: 0;
+}
+
+.loan-proof-box h3 {
+  font-size: clamp(20px, 2vw, 24px);
+}
+
 @media (max-width: 1000px) {
   .loan-detail-layout {
     grid-template-columns: 1fr;

@@ -1,22 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "./LanguageProvider";
+import LoanHistoryCard from "./LoanHistoryCard";
 import LoanTxPanel from "./LoanTxPanel";
-import { useLoanAction } from "../hooks/useLoanAction";
+import RepayProofCard, { type RepayProofSnapshot } from "./RepayProofCard";
+import { useLoanAction, type ConfirmedActionInfo } from "../hooks/useLoanAction";
 import { useLoanDetail } from "../hooks/useLoanDetail";
+import { useLoanTimeline } from "../hooks/useLoanTimeline";
 import { useWallet } from "../hooks/useWallet";
+import { DEFAULT_TESTNET_CONFIG, getPublicConfig } from "../lib/config";
 import { formatUsdcUnits, parseUsdcToStroops } from "../lib/format";
 import { LOAN_COPY, loanStatusClass, loanStatusLabel } from "../lib/loan-copy";
-import { describePriceStatus } from "../lib/rowtop/errors";
+import { fetchRepayPreview, type RowtopAction } from "../lib/rowtop/client";
+import {
+  describePriceStatus,
+  RowtopActionError,
+  type LoanErrorInfo,
+} from "../lib/rowtop/errors";
 import {
   formatDateTimeWithZone,
   formatGrams,
   formatGramsForInput,
+  formatTolerancePercent,
+  formatUsdPricePerGram,
+  formatUsdPricePerOunce,
   parseForgiveGramsInput,
   ugToUsdcCeil,
 } from "../lib/rowtop/grams";
+import {
+  isRepayQuoteExpired,
+  repayQuoteAgeSeconds,
+  type RepayPreview,
+} from "../lib/rowtop/repay";
 
 interface LoanDetailPageProps {
   loanIdParam: string;
@@ -28,7 +45,11 @@ export default function LoanDetailPage({ loanIdParam }: LoanDetailPageProps) {
   const detailCopy = loanCopy.detail;
   const wallet = useWallet(language);
   const detail = useLoanDetail(loanIdParam, language);
+  const timeline = useLoanTimeline(detail.loanId, language);
   const { loan, price, priceLoading } = detail;
+  const { reload, refreshPrice } = detail;
+  const { refreshBalance } = wallet;
+  const { reload: reloadTimeline } = timeline;
 
   const [fundMaxInput, setFundMaxInput] = useState("");
   const [fundError, setFundError] = useState<string | null>(null);
@@ -37,24 +58,200 @@ export default function LoanDetailPage({ loanIdParam }: LoanDetailPageProps) {
   const [forgiveError, setForgiveError] = useState<string | null>(null);
   const [forgiveConfirm, setForgiveConfirm] = useState(false);
 
-  const { reload, refreshPrice } = detail;
-  const { refreshBalance } = wallet;
+  const [repayInput, setRepayInput] = useState("");
+  const [repayError, setRepayError] = useState<string | null>(null);
+  const [repayPreview, setRepayPreview] = useState<RepayPreview | null>(null);
+  const [repayPreviewLoading, setRepayPreviewLoading] = useState(false);
+  const [repayPreviewError, setRepayPreviewError] = useState<LoanErrorInfo | null>(null);
+  const [repayNotice, setRepayNotice] = useState<string | null>(null);
+  const [repayNowMs, setRepayNowMs] = useState(() => Date.now());
+  const [repayProof, setRepayProof] = useState<RepayProofSnapshot | null>(null);
+  const repayInputRef = useRef("");
+  const repayPreviewRef = useRef<RepayPreview | null>(null);
+  const repaySubmittedPreviewRef = useRef<RepayPreview | null>(null);
+  const repayRequestIdRef = useRef(0);
+  repayInputRef.current = repayInput;
+  repayPreviewRef.current = repayPreview;
 
-  const handleConfirmed = useCallback(() => {
-    reload();
-    refreshPrice();
-    refreshBalance();
-    setCancelConfirm(false);
-    setForgiveConfirm(false);
-    setForgiveInput("");
-    setForgiveError(null);
-    setFundError(null);
-  }, [reload, refreshPrice, refreshBalance]);
+  const repayToleranceBps = useMemo(() => {
+    try {
+      return getPublicConfig().repaySlippageBps;
+    } catch {
+      return DEFAULT_TESTNET_CONFIG.repaySlippageBps;
+    }
+  }, []);
+
+  const previewErrorFallback = useCallback(
+    (): LoanErrorInfo => ({
+      code: "REPAY_PREVIEW_FAILED",
+      title: detailCopy.repayPreviewErrorTitle,
+      message:
+        language === "id"
+          ? "Simulasi cicilan atau pembacaan harga oracle gagal."
+          : "The repayment simulation or oracle price read failed.",
+      nextStep:
+        language === "id"
+          ? "Tidak ada yang ditandatangani. Periksa koneksi lalu hitung ulang pratinjau."
+          : "Nothing was signed. Check the connection then calculate the preview again.",
+      retryable: true,
+      source: "network",
+    }),
+    [detailCopy.repayPreviewErrorTitle, language],
+  );
+
+  const loadRepayPreview = useCallback(
+    async (amountOverride?: bigint): Promise<RepayPreview | null> => {
+      if (!loan) return null;
+      if (loan.remainingUg <= 0n) {
+        setRepayError(detailCopy.repayNeedRemaining);
+        return null;
+      }
+      let amount = amountOverride;
+      if (amount === undefined) {
+        try {
+          amount = parseUsdcToStroops(repayInputRef.current);
+        } catch {
+          setRepayError(detailCopy.repayErrorInvalid);
+          return null;
+        }
+      }
+      const requestId = repayRequestIdRef.current + 1;
+      repayRequestIdRef.current = requestId;
+      setRepayError(null);
+      setRepayPreviewError(null);
+      setRepayNotice(null);
+      setRepayPreview(null);
+      setRepayPreviewLoading(true);
+      try {
+        const next = await fetchRepayPreview({
+          loanId: loan.loanId,
+          amount,
+          remainingUg: loan.remainingUg,
+          toleranceBps: repayToleranceBps,
+          language,
+        });
+        if (repayRequestIdRef.current !== requestId) return null;
+        setRepayPreview(next);
+        setRepayNowMs(Date.now());
+        return next;
+      } catch (error) {
+        if (repayRequestIdRef.current !== requestId) return null;
+        setRepayPreviewError(
+          error instanceof RowtopActionError ? error.info : previewErrorFallback(),
+        );
+        return null;
+      } finally {
+        if (repayRequestIdRef.current === requestId) setRepayPreviewLoading(false);
+      }
+    },
+    [
+      loan,
+      repayToleranceBps,
+      language,
+      detailCopy.repayNeedRemaining,
+      detailCopy.repayErrorInvalid,
+      previewErrorFallback,
+    ],
+  );
+
+  useEffect(() => {
+    setRepayInput("");
+    setRepayError(null);
+    setRepayPreview(null);
+    setRepayPreviewError(null);
+    setRepayNotice(null);
+    setRepayProof(null);
+    repayInputRef.current = "";
+    repayPreviewRef.current = null;
+    repaySubmittedPreviewRef.current = null;
+  }, [loan?.loanId]);
+
+  useEffect(() => {
+    setRepayPreview(null);
+    setRepayPreviewError(null);
+  }, [loan?.remainingUg, loan?.status]);
+
+  useEffect(() => {
+    if (!repayPreview) return;
+    setRepayNowMs(Date.now());
+    const timer = setInterval(() => setRepayNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [repayPreview]);
+
+  const handlePreSimulation = useCallback(
+    async (nextAction: RowtopAction): Promise<boolean> => {
+      if (nextAction.type !== "repay") return true;
+      const current = repayPreviewRef.current;
+      if (!current) return false;
+      if (isRepayQuoteExpired(current, Date.now(), 5)) {
+        const fresh = await loadRepayPreview(nextAction.amount);
+        if (fresh) setRepayNotice(detailCopy.repayQuoteRefreshedNotice);
+        return false;
+      }
+      return true;
+    },
+    [loadRepayPreview, detailCopy.repayQuoteRefreshedNotice],
+  );
+
+  const handleSimulationFailure = useCallback(
+    async (info: LoanErrorInfo, failedAction: RowtopAction): Promise<boolean> => {
+      if (failedAction.type !== "repay") return false;
+      const code = info.rowtopCode;
+      const refreshable =
+        code === 23 || code === 7 || code === 6 || code === 5 || code === 4 || code === 3;
+      if (!refreshable) return false;
+      const fresh = await loadRepayPreview(failedAction.amount);
+      if (fresh) {
+        setRepayNotice(
+          code === 23 ? detailCopy.repaySlippageNotice : detailCopy.repayQuoteRefreshedNotice,
+        );
+      }
+      return true;
+    },
+    [loadRepayPreview, detailCopy.repaySlippageNotice, detailCopy.repayQuoteRefreshedNotice],
+  );
+
+  const handleConfirmed = useCallback(
+    (confirmedAction: RowtopAction | null, info?: ConfirmedActionInfo) => {
+      if (confirmedAction?.type === "repay") {
+        const submitted = repaySubmittedPreviewRef.current;
+        if (submitted) {
+          setRepayProof({
+            loanId: confirmedAction.loanId,
+            preview: submitted,
+            ...(info?.hash ? { hash: info.hash } : {}),
+            ...(info?.ledger !== undefined ? { ledger: info.ledger } : {}),
+            confirmedAtMs: Date.now(),
+          });
+        }
+        repaySubmittedPreviewRef.current = null;
+        setRepayInput("");
+        setRepayPreview(null);
+        setRepayError(null);
+        setRepayPreviewError(null);
+        setRepayNotice(null);
+        repayInputRef.current = "";
+        repayPreviewRef.current = null;
+      }
+      reload();
+      refreshPrice();
+      refreshBalance();
+      reloadTimeline(true);
+      setCancelConfirm(false);
+      setForgiveConfirm(false);
+      setForgiveInput("");
+      setForgiveError(null);
+      setFundError(null);
+    },
+    [reload, refreshPrice, refreshBalance, reloadTimeline],
+  );
 
   const action = useLoanAction({
     active: wallet.active,
     language,
     onConfirmed: handleConfirmed,
+    onPreSimulation: handlePreSimulation,
+    onSimulationFailure: handleSimulationFailure,
   });
 
   const isLender = Boolean(
@@ -159,6 +356,33 @@ export default function LoanDetailPage({ loanIdParam }: LoanDetailPageProps) {
     }
     void action.run({ type: "forgive", loanId: loan.loanId, ug: forgiveUg });
   };
+
+  const startRepay = () => {
+    if (!loan || !actionReady || !repayPreview) return;
+    if (isRepayQuoteExpired(repayPreview, Date.now(), 5)) {
+      void loadRepayPreview(repayPreview.amount).then((fresh) => {
+        if (fresh) setRepayNotice(detailCopy.repayQuoteRefreshedNotice);
+      });
+      return;
+    }
+    repaySubmittedPreviewRef.current = repayPreview;
+    void action.run({
+      type: "repay",
+      loanId: loan.loanId,
+      amount: repayPreview.amount,
+      minUg: repayPreview.minUg,
+    });
+  };
+
+  const matchedRepayEvent = useMemo(() => {
+    if (!repayProof?.hash) return null;
+    const hash = repayProof.hash.toLowerCase();
+    return (
+      timeline.events.find(
+        (event) => event.type === "repaid" && event.txHash?.toLowerCase() === hash,
+      ) ?? null
+    );
+  }, [repayProof, timeline.events]);
 
   const resetAction = () => {
     action.reset(action.tx.stage === "uncertain");
@@ -302,12 +526,7 @@ export default function LoanDetailPage({ loanIdParam }: LoanDetailPageProps) {
       if (isLender) {
         return renderForgiveBlock();
       }
-      return (
-        <div className="notice-box" role="status">
-          <strong>{detailCopy.activeBorrowerTitle}</strong>
-          {detailCopy.activeBorrowerBody}
-        </div>
-      );
+      return renderRepayBlock();
     }
 
     if (loan.status === "Repaid") {
@@ -576,6 +795,224 @@ export default function LoanDetailPage({ loanIdParam }: LoanDetailPageProps) {
     </div>
   );
 
+  const renderRepayBlock = () => {
+    if (!loan) return null;
+    const preview = repayPreview;
+    const quoteAge = preview ? repayQuoteAgeSeconds(preview, repayNowMs) : null;
+    const quoteExpired = preview ? isRepayQuoteExpired(preview, repayNowMs) : false;
+    const toleranceText = formatTolerancePercent(repayToleranceBps);
+    const canPreview =
+      actionReady && repayInput.trim().length > 0 && !repayPreviewLoading;
+    const canSign =
+      actionReady && preview !== null && !quoteExpired && !repayPreviewLoading;
+    const priceText = preview
+      ? `${formatUsdPricePerOunce(preview.price, preview.decimals)} ${
+          detailCopy.repayPricePerOunceSuffix
+        } · ${formatUsdPricePerGram(preview.price, preview.decimals)} ${
+          detailCopy.repayPricePerGramSuffix
+        }`
+      : "";
+
+    return (
+      <div className="loan-action-block">
+        <h3>{detailCopy.repayTitle}</h3>
+        <p className="card-lead">{detailCopy.repayLead}</p>
+
+        <div className="field">
+          <label htmlFor="repay-amount">{detailCopy.repayAmountLabel}</label>
+          <div className="loan-inline-control">
+            <input
+              id="repay-amount"
+              name="repayAmount"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              value={repayInput}
+              onChange={(event) => {
+                setRepayInput(event.target.value);
+                setRepayError(null);
+                setRepayPreview(null);
+                setRepayPreviewError(null);
+                setRepayNotice(null);
+              }}
+              disabled={!actionReady || repayPreviewLoading}
+              aria-invalid={repayError ? "true" : undefined}
+              aria-describedby={repayError ? "repay-amount-error" : "repay-amount-hint"}
+            />
+            <button
+              type="button"
+              className="button secondary compact"
+              onClick={() => {
+                if (currentValue === null) return;
+                const text = formatUsdcUnits(currentValue, 7);
+                setRepayInput(text);
+                setRepayError(null);
+                setRepayPreview(null);
+                setRepayPreviewError(null);
+                setRepayNotice(null);
+              }}
+              disabled={!actionReady || currentValue === null || repayPreviewLoading}
+            >
+              {detailCopy.repayPayoffButton}
+            </button>
+          </div>
+          {repayError ? (
+            <span id="repay-amount-error" className="field-error" role="alert">
+              {repayError}
+            </span>
+          ) : (
+            <span id="repay-amount-hint" className="field-hint">
+              {detailCopy.repayAmountHint}
+            </span>
+          )}
+          <span className="field-hint">
+            {detailCopy.fundBalancePrefix}{" "}
+            {wallet.balanceStatus === "loading"
+              ? detailCopy.fundBalanceLoading
+              : wallet.balance !== null
+                ? `${formatUsdcUnits(wallet.balance, 7)} USDC`
+                : "-"}
+          </span>
+          {currentValue !== null ? (
+            <span className="field-hint">
+              {detailCopy.repayPayoffButton}: {formatUsdcUnits(currentValue, 7)} USDC
+            </span>
+          ) : null}
+        </div>
+
+        <div className="loan-tolerance-box">
+          <div className="loan-value-head">
+            <span className="meta-label" style={{ marginBottom: 0 }}>
+              {detailCopy.repayToleranceLabel}
+            </span>
+            <b>{toleranceText}%</b>
+          </div>
+          <span className="field-hint">
+            {detailCopy.repayToleranceValuePrefix} {repayToleranceBps} bps ·{" "}
+            {detailCopy.repayToleranceNote}
+          </span>
+        </div>
+
+        <div className="button-row left">
+          <button
+            type="button"
+            className="button secondary compact"
+            onClick={() => void loadRepayPreview()}
+            disabled={!canPreview}
+          >
+            {repayPreviewLoading
+              ? detailCopy.repayPreviewLoading
+              : detailCopy.repayPreviewButton}
+          </button>
+          {preview ? (
+            <button
+              type="button"
+              className="button secondary compact"
+              onClick={() => void loadRepayPreview(preview.amount)}
+              disabled={!actionReady || repayPreviewLoading}
+            >
+              {detailCopy.repayRefreshPreviewButton}
+            </button>
+          ) : null}
+        </div>
+
+        {repayPreviewError ? (
+          <div className="error-box" role="alert">
+            <strong>{repayPreviewError.title}</strong>
+            {repayPreviewError.message} {repayPreviewError.nextStep}
+            <span className="error-code">{repayPreviewError.code}</span>
+          </div>
+        ) : null}
+
+        {repayNotice ? (
+          <div className="notice-box" role="status">
+            {repayNotice}
+          </div>
+        ) : null}
+
+        {preview ? (
+          <div className="loan-estimate-box loan-repay-preview">
+            <div className="loan-value-head">
+              <span className="meta-label" style={{ marginBottom: 0 }}>
+                {detailCopy.repayPreviewTitle}
+              </span>
+              <span className="field-hint">
+                {detailCopy.repayQuoteLedger}: {preview.ledgerSequence}
+              </span>
+            </div>
+            <dl className="loan-timeline-meta">
+              <div>
+                <dt>{detailCopy.repayRequested}</dt>
+                <dd>{formatUsdcUnits(preview.amount, 7)} USDC</dd>
+              </div>
+              <div>
+                <dt>{detailCopy.repayActualPulled}</dt>
+                <dd>
+                  <b>{formatUsdcUnits(preview.actualAmount, 7)} USDC</b>
+                </dd>
+              </div>
+              <div>
+                <dt>{detailCopy.repayGramsCut}</dt>
+                <dd>
+                  <b>{formatGrams(preview.ugPaid)} g</b>
+                </dd>
+              </div>
+              <div>
+                <dt>{detailCopy.repayRemainingAfter}</dt>
+                <dd>{formatGrams(preview.remainingAfterUg)} g</dd>
+              </div>
+              <div>
+                <dt>{detailCopy.repayStatusAfter}</dt>
+                <dd>{loanStatusLabel(preview.statusAfter, loanCopy)}</dd>
+              </div>
+              <div>
+                <dt>{detailCopy.repayUnitPrice}</dt>
+                <dd>{priceText}</dd>
+              </div>
+              <div>
+                <dt>{detailCopy.repayQuoteAge}</dt>
+                <dd>
+                  {quoteAge} {detailCopy.repayQuoteAgeUnit}
+                </dd>
+              </div>
+              <div>
+                <dt>{detailCopy.repayMinUgLabel}</dt>
+                <dd>
+                  <b>
+                    {preview.minUg.toString()} {detailCopy.repayMinUgExact}
+                  </b>{" "}
+                  ({formatGrams(preview.minUg)} {detailCopy.repayMinUgGrams})
+                </dd>
+              </div>
+            </dl>
+
+            {preview.capped ? (
+              <p className="field-hint">{detailCopy.repayCappedNote}</p>
+            ) : null}
+
+            {quoteExpired ? (
+              <div className="notice-box" role="alert" style={{ marginBottom: 0 }}>
+                {detailCopy.repayQuoteExpired}
+              </div>
+            ) : null}
+
+            <div className="button-row left">
+              <button
+                type="button"
+                className="button primary compact"
+                onClick={startRepay}
+                disabled={!canSign}
+              >
+                {action.isBusy ? mainCopy.txSubmitBusy : detailCopy.repaySignButton}
+                <span>→</span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
   return (
     <main id="konten">
       <section className="page-hero">
@@ -710,6 +1147,8 @@ export default function LoanDetailPage({ loanIdParam }: LoanDetailPageProps) {
                       {detailCopy.agreementNote}
                     </p>
                   </div>
+
+                  <LoanHistoryCard language={language} loanCopy={loanCopy} timeline={timeline} />
                 </>
               ) : null}
             </div>
@@ -720,6 +1159,14 @@ export default function LoanDetailPage({ loanIdParam }: LoanDetailPageProps) {
                   <div className="card-head">
                     <h2 id="loan-action-title">{detailCopy.actionTitle}</h2>
                   </div>
+                  {repayProof ? (
+                    <RepayProofCard
+                      language={language}
+                      loanCopy={loanCopy}
+                      proof={repayProof}
+                      matchedEvent={matchedRepayEvent}
+                    />
+                  ) : null}
                   {renderActionContent()}
                   {action.tx.stage !== "idle" ? (
                     <LoanTxPanel

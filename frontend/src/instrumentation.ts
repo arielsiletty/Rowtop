@@ -27,4 +27,12 @@ export async function register(): Promise<void> {
       throw error;
     }
   }
+
+  // Start the persistent event indexer at server boot so events are captured
+  // well before the Soroban RPC retention window expires. Never run during the
+  // production build phase (there is no long-lived server to index).
+  if (process.env.NEXT_PHASE !== "phase-production-build") {
+    const { startLoanIndexScheduler } = await import("./lib/rowtop/indexer");
+    startLoanIndexScheduler();
+  }
 }
