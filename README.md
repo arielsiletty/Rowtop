@@ -5,7 +5,7 @@ Rowtop records private gold-gram loans with testnet USDC disbursement and repaym
 ## Release summary
 
 - **MVP:** private loans denominated in grams of gold (µg in the contract) on Stellar testnet. The lender disburses testnet USDC at the Reflector XAU execution price; the borrower repays testnet USDC and sees the grams reduced, remaining debt, price data, and transaction hashes. The wallet uses WebAuthn passkeys through Passkey Kit and the OpenZeppelin Channels testnet relayer. There is no browser extension, seed phrase, interest, penalty, fee, collateral, or real money.
-- **English explainer and demo (1:03.9, English voiceover and burned-in English captions):** [`demo/rowtop-demo-en.mp4`](demo/rowtop-demo-en.mp4), with sidecar captions [`demo/rowtop-demo-en.srt`](demo/rowtop-demo-en.srt). See [`demo/README.md`](demo/README.md) for chapters and production details.
+- **English explainer and demo (1:03.9, English voiceover and burned-in English captions):** [Watch on YouTube](https://youtu.be/yvSpAGlCxII) or download [`demo/rowtop-demo-en.mp4`](demo/rowtop-demo-en.mp4), with sidecar captions [`demo/rowtop-demo-en.srt`](demo/rowtop-demo-en.srt). See [`demo/README.md`](demo/README.md) for chapters and production details.
 - **Legacy Indonesian-captioned walkthrough (2:07):** [`demo/rowtop-demo.mp4`](demo/rowtop-demo.mp4).
 - **Primary demo deployment (Stellar testnet):** Rowtop contract `CDKWC5RSF4J6ZFL3II2ASPDE7WTPAEAQYKJQBRF3AU7N3733DCWOFULD`, deployment ledger `6281232`; Reflector XAU oracle `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` with `max_age = 900` seconds; Circle USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. Full public data is in [`deployments/testnet.md`](deployments/testnet.md).
 - **QA results:** onboarding a new user through loan approval took **57.34 seconds** (target ≤ 2 minutes). The full two-wallet browser flow for 5 g → 100 USDC repayment → forgiveness passed on loan #4 (5 `SUCCESS` transactions, `Repaid` status, 0 µg remaining, matching events and balances). All mandatory tests and mobile/desktop smoke tests passed; public evidence is in [`deployments/testnet.md`](deployments/testnet.md) and [Testnet demo, videos, and QA evidence](#testnet-demo-videos-and-qa-evidence).
@@ -81,7 +81,7 @@ The Reflector oracle provides the XAU feed through the SEP-40 `lastprice(Other("
 
 ### Videos
 
-**English explainer and product walkthrough:** [`demo/rowtop-demo-en.mp4`](demo/rowtop-demo-en.mp4) runs **1:03.9** (1920×1080, H.264, 30 fps, AAC stereo 48 kHz) with an English female voiceover and burned-in English subtitles. The sidecar subtitle file is [`demo/rowtop-demo-en.srt`](demo/rowtop-demo-en.srt), and the editable EffectCraft project is [`demo/effectcraft/rowtop-explainer.aep`](demo/effectcraft/rowtop-explainer.aep). It was recorded in the English web UI against the primary Stellar testnet deployment on 17 December 2026; the live price displayed on the new-loan page during recording was `118.0152452 USDC/g` (price age 229 seconds), while loan #5 retains its historical execution price of `3690.02 USD/ozt`. The feed price changes over time.
+**English explainer and product walkthrough:** [Watch on YouTube](https://youtu.be/yvSpAGlCxII) or download [`demo/rowtop-demo-en.mp4`](demo/rowtop-demo-en.mp4). The video runs **1:03.9** (1920×1080, H.264, 30 fps, AAC stereo 48 kHz) with an English female voiceover and burned-in English subtitles. The sidecar subtitle file is [`demo/rowtop-demo-en.srt`](demo/rowtop-demo-en.srt), and the editable EffectCraft project is [`demo/effectcraft/rowtop-explainer.aep`](demo/effectcraft/rowtop-explainer.aep). It was recorded in the English web UI against the primary Stellar testnet deployment on 17 December 2026; the live price displayed on the new-loan page during recording was `118.0152452 USDC/g` (price age 229 seconds), while loan #5 retains its historical execution price of `3690.02 USD/ozt`. The feed price changes over time.
 
 | Time | Scene |
 | --- | --- |
@@ -153,7 +153,7 @@ Price simulation runs in a **separate mock oracle environment**, not against the
 - The Reflector XAU feed can become stale outside market hours or on weekends; demos must be recorded on weekdays with a fresh feed. Test USDC requires a faucet/trustline-funded `G…` account; `C…` contract wallets receive USDC via SAC transfers from that account.
 - The history index is a persistent JSON file copy with a single-process scheduler; multi-instance deployments need coordination or shared storage. Events that leave RPC retention before indexing require an external archive; the UI warns about coverage gaps.
 - Relayer rate limits and idempotency are held in process memory; restarting clears that state. The server-side relayer key must be available to submit passkey transactions.
-- The demo currently runs locally as described above and the videos are available in the repo; no public hosting URL is configured. Public repo/demo access verification and submission are awaiting the owner.
+- The demo currently runs locally as described above, the English explainer is available on [YouTube](https://youtu.be/yvSpAGlCxII), and both video files are in the repo; no public application hosting URL is configured yet. Public repo/demo access verification and submission are awaiting the owner.
 
 ### Submission status
 

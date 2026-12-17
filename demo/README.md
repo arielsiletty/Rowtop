@@ -2,14 +2,14 @@
 
 This directory contains two Rowtop walkthroughs:
 
-- [`rowtop-demo-en.mp4`](rowtop-demo-en.mp4) — **English explainer and product walkthrough (1:03.9)**, with English voiceover, burned-in English subtitles, and sidecar captions [`rowtop-demo-en.srt`](rowtop-demo-en.srt).
+- [Watch the English explainer on YouTube](https://youtu.be/yvSpAGlCxII) — **English explainer and product walkthrough (1:03.9)**, with English voiceover, burned-in English subtitles, and sidecar captions [`rowtop-demo-en.srt`](rowtop-demo-en.srt). Local file: [`rowtop-demo-en.mp4`](rowtop-demo-en.mp4).
 - [`rowtop-demo.mp4`](rowtop-demo.mp4) — legacy **Indonesian-captioned** end-to-end walkthrough (2:07), retained for reference.
 
 All contract addresses and public transaction evidence are in [`../deployments/testnet.md`](../deployments/testnet.md).
 
 ## English explainer and product walkthrough
 
-File: [`rowtop-demo-en.mp4`](rowtop-demo-en.mp4) · SRT captions: [`rowtop-demo-en.srt`](rowtop-demo-en.srt) · ASS burn-in styling: [`rowtop-demo-en.ass`](rowtop-demo-en.ass) · EffectCraft project: [`effectcraft/rowtop-explainer.aep`](effectcraft/rowtop-explainer.aep)
+YouTube: [Watch on YouTube](https://youtu.be/yvSpAGlCxII) · File: [`rowtop-demo-en.mp4`](rowtop-demo-en.mp4) · SRT captions: [`rowtop-demo-en.srt`](rowtop-demo-en.srt) · ASS burn-in styling: [`rowtop-demo-en.ass`](rowtop-demo-en.ass) · EffectCraft project: [`effectcraft/rowtop-explainer.aep`](effectcraft/rowtop-explainer.aep)
 
 - **Duration / format:** **1:03.9** (63.9 seconds), 1920×1080, 30 fps, H.264 video, AAC stereo 48 kHz audio, `+faststart`.
 - **Audio:** English female voiceover generated with Fish Audio (`Kanna`), mixed at 48 kHz stereo and normalized for speech clarity.
