@@ -1,87 +1,87 @@
-# Deploy Rowtop ke Railway
+# Deploying Rowtop to Railway
 
-Panduan ini menjalankan frontend Rowtop di **Railway** tanpa domain sendiri. Railway menyediakan URL HTTPS publik berbentuk `https://<nama-service>.up.railway.app` yang dapat dibuka juri tanpa akun Railway.
+This guide runs the Rowtop frontend on **Railway** without a custom domain. Railway provides a public HTTPS URL in the form `https://<service-name>.up.railway.app` that judges can open without a Railway account.
 
-Rowtop membutuhkan **satu instance** karena indeks riwayat menulis file JSON persisten dan rate limit/idempotensi relayer disimpan di memori proses. Jangan scale ke beberapa replica.
+Rowtop requires **one instance** because the history index writes a persistent JSON file and the relayer rate limiter/idempotency cache live in process memory. Do not scale to multiple replicas.
 
-## Prasyarat
+## Prerequisites
 
-- Repo GitHub berisi branch rilis (`frontendv2`) sudah ter-push.
-- Akun Railway dengan kredit/paket yang cukup selama masa penilaian.
-- `RELAYER_API_KEY` OpenZeppelin Channels testnet yang valid. Jangan pernah commit nilai ini.
-- Dockerfile dan `railway.json` di root repo ini sudah terbaca oleh Railway.
+- The GitHub repository containing the release branch (`main`) has been pushed.
+- A Railway account with enough credit/plan for the evaluation period.
+- A valid OpenZeppelin Channels testnet `RELAYER_API_KEY`. Never commit this value.
+- The root `Dockerfile` and `railway.json` are already present in the repository.
 
-## Langkah deploy
+## Deployment steps
 
-1. Buka Railway, pilih **New Project → Deploy from GitHub repo**, lalu pilih repo Rowtop dan branch `frontendv2`.
-2. Pastikan service memakai Dockerfile root:
+1. Open Railway, choose **New Project → Deploy from GitHub repo**, then select the Rowtop repository and the `main` branch.
+2. Make sure the service uses the root Dockerfile:
    - Builder: **Dockerfile**
    - Dockerfile path: `Dockerfile`
-   - Root directory: kosong / root repo
-3. Buka service → **Settings → Volumes → Add Volume**:
+   - Root directory: blank / repository root
+3. Open the service → **Settings → Volumes → Add Volume**:
    - Mount path: `/data`
-4. Buka **Settings → Networking → Public Networking → Generate Domain**. Salin URL HTTPS yang diberikan, misalnya:
+4. Open **Settings → Networking → Public Networking → Generate Domain**. Copy the HTTPS URL Railway provides, for example:
    ```text
    https://rowtop-production.up.railway.app
    ```
-5. Isi **Variables** service. Ganti `<domain-railway>` dengan hostname dari langkah 4, tanpa `https://`:
+5. Fill in the service **Variables**. Replace `<railway-domain>` with the hostname from step 4, without `https://`:
 
    ```env
-   NEXT_PUBLIC_APP_ORIGIN=https://<domain-railway>
-   NEXT_PUBLIC_RP_ID=<domain-railway>
+   NEXT_PUBLIC_APP_ORIGIN=https://<railway-domain>
+   NEXT_PUBLIC_RP_ID=<railway-domain>
    RELAYER_API_KEY=<secret-relayer-key>
    RELAYER_BASE_URL=https://channels.openzeppelin.com/testnet
    ROWTOP_INDEX_PATH=/data/loan-index.json
    ROWTOP_INDEX_SYNC_INTERVAL_MS=60000
    ```
 
-   Variabel publik lain sudah memiliki default testnet yang benar di kode dan `frontend/.env.example`. Jika ingin eksplisit, salin juga `NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_NETWORK_PASSPHRASE`, `NEXT_PUBLIC_ROWTOP_CONTRACT_ID`, `NEXT_PUBLIC_ORACLE_CONTRACT_ID`, `NEXT_PUBLIC_USDC_CONTRACT_ID`, `NEXT_PUBLIC_WALLET_WASM_HASH`, `NEXT_PUBLIC_DEPLOYMENT_LEDGER`, dan `NEXT_PUBLIC_REPAY_SLIPPAGE_BPS`.
+   Other public variables already have the correct testnet defaults in code and `frontend/.env.example`. To be explicit, you may also copy `NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_NETWORK_PASSPHRASE`, `NEXT_PUBLIC_ROWTOP_CONTRACT_ID`, `NEXT_PUBLIC_ORACLE_CONTRACT_ID`, `NEXT_PUBLIC_USDC_CONTRACT_ID`, `NEXT_PUBLIC_WALLET_WASM_HASH`, `NEXT_PUBLIC_DEPLOYMENT_LEDGER`, and `NEXT_PUBLIC_REPAY_SLIPPAGE_BPS`.
 
-   **Jangan** memberi prefix `NEXT_PUBLIC_` pada `RELAYER_API_KEY` atau `ROWTOP_INDEX_PATH`.
+   **Never** prefix `RELAYER_API_KEY` or `ROWTOP_INDEX_PATH` with `NEXT_PUBLIC_`.
 
-6. Pastikan **Replicas = 1**, lalu deploy/redeploy. Perubahan `NEXT_PUBLIC_*` memerlukan rebuild/redeploy karena nilainya di-inline saat `next build`.
-7. Buka `https://<domain-railway>/api/health`. Respons harus memuat:
+6. Confirm **Replicas = 1**, then deploy/redeploy. Changes to `NEXT_PUBLIC_*` require a rebuild/redeploy because the values are inlined during `next build`.
+7. Open `https://<railway-domain>/api/health`. The response must contain:
    - `"ok": true`
    - `"network": "testnet"`
-   - `"config.appOrigin": "https://<domain-railway>"`
-   - `"config.rpId": "<domain-railway>"`
+   - `"config.appOrigin": "https://<railway-domain>"`
+   - `"config.rpId": "<railway-domain>"`
    - `"relayerConfigured": true`
-8. Buka `https://<domain-railway>` di jendela incognito, buat dompet passkey baru di `/dompet`, lalu periksa `/pinjaman` dan detail pinjaman publik. Untuk transaksi penuh, dompet `C…` membutuhkan USDC testnet; lihat README utama.
+8. Open `https://<railway-domain>` in an incognito window, create a new passkey wallet at `/dompet`, then check `/pinjaman` and public loan details. For full transactions, a `C…` wallet needs testnet USDC; see the main README.
 
-## Checklist rilis
+## Release checklist
 
-- [ ] Service memakai Dockerfile root dan branch `frontendv2`.
-- [ ] Volume `/data` terpasang dan `ROWTOP_INDEX_PATH=/data/loan-index.json`.
-- [ ] Hanya **1 replica**; service tidak tidur selama masa penilaian.
-- [ ] Public Networking aktif dan domain Railway sudah dibuat.
-- [ ] `NEXT_PUBLIC_APP_ORIGIN` sama persis dengan URL publik, tanpa trailing slash.
-- [ ] `NEXT_PUBLIC_RP_ID` sama persis dengan hostname URL, tanpa `https://` dan tanpa path.
-- [ ] `RELAYER_API_KEY` hanya di Variables server-side, bukan `NEXT_PUBLIC_*`, bukan di repo.
-- [ ] `NEXT_PUBLIC_ORACLE_CONTRACT_ID` tetap Reflector `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`, bukan oracle mock QA.
-- [ ] `/api/health` mengembalikan `ok: true` dan `relayerConfigured: true`.
-- [ ] Halaman `/`, `/dompet`, `/pinjaman/baru`, `/pinjaman/4`, dan `/pinjaman/5` terbuka dari luar tanpa login Railway.
-- [ ] Video demo dan bukti on-chain di README/deployments tetap dapat diakses dari repo publik.
+- [ ] The service uses the root Dockerfile and branch `main`.
+- [ ] Volume `/data` is mounted and `ROWTOP_INDEX_PATH=/data/loan-index.json`.
+- [ ] Only **1 replica**; the service does not sleep during the evaluation period.
+- [ ] Public Networking is enabled and a Railway domain has been generated.
+- [ ] `NEXT_PUBLIC_APP_ORIGIN` exactly matches the public URL, with no trailing slash.
+- [ ] `NEXT_PUBLIC_RP_ID` exactly matches the URL hostname, without `https://` or a path.
+- [ ] `RELAYER_API_KEY` is a server-side Variable only, not `NEXT_PUBLIC_*`, and not in the repo.
+- [ ] `NEXT_PUBLIC_ORACLE_CONTRACT_ID` remains Reflector `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`, not the QA mock oracle.
+- [ ] `/api/health` returns `ok: true` and `relayerConfigured: true`.
+- [ ] Pages `/`, `/dompet`, `/pinjaman/baru`, `/pinjaman/4`, and `/pinjaman/5` open from outside without a Railway login.
+- [ ] Demo videos and on-chain evidence in the README/deployments remain accessible from the public repo.
 
-## Penting soal passkey dan domain
+## Important notes about passkeys and domains
 
-- Passkey terikat pada origin dan RP ID. Jangan mengganti URL Railway setelah membuat dompet demo. Jika service dihapus dan domain berubah, dompet passkey lama tidak dapat dipakai.
-- Jangan memakai redirect `apex → www` atau domain lain setelah halaman dimuat; origin harus konsisten.
-- Domain kustom tidak wajib. Jika nanti pindah ke domain kustom, anggap semua passkey lama tidak berlaku dan buat dompet demo baru.
-- Jangan arahkan deployment publik ini ke kontrak/oracle mock. Mock hanya untuk QA dan segmen video berlabel.
+- Passkeys are bound to the origin and RP ID. Do not change the Railway URL after creating demo wallets. If the service is deleted and the domain changes, old passkey wallets can no longer be used.
+- Do not use an apex → www redirect or another domain after the page has loaded; the origin must remain consistent.
+- A custom domain is optional. If you later move to a custom domain, treat all old passkeys as invalid and create new demo wallets.
+- Never point this public deployment at mock contracts/oracles. Mocks are only for QA and the labeled video segment.
 
 ## Troubleshooting
 
-- **Build gagal `NEXT_PUBLIC_APP_ORIGIN dan NEXT_PUBLIC_RP_ID wajib diisi`**: isi kedua variabel di Variables, lalu redeploy.
-- **Build gagal `harus memakai https://`**: `NEXT_PUBLIC_APP_ORIGIN` harus URL HTTPS publik, bukan `http://localhost`.
-- **Health check gagal / 502**: pastikan container listen di `$PORT` (Dockerfile menjalankan `bun run start` di port `3000` dan Railway dapat meng-inject `PORT`), serta healthcheck path `/api/health`.
-- **`relayerConfigured: false`**: `RELAYER_API_KEY` kosong/salah atau `RELAYER_BASE_URL` tidak valid.
-- **Passkey gagal dibuat**: periksa `NEXT_PUBLIC_APP_ORIGIN` dan `NEXT_PUBLIC_RP_ID` sama dengan domain HTTPS yang dibuka, lalu rebuild.
-- **Riwayat tidak muncul setelah restart**: periksa mount `/data` dan `ROWTOP_INDEX_PATH`. Jika indeks hilang, server akan backfill dari `NEXT_PUBLIC_DEPLOYMENT_LEDGER` selama event masih dalam retensi RPC; backup file `loan-index.json` secara berkala.
-- **Aplikasi berhenti saat masa penilaian**: periksa kredit/paket Railway dan pastikan service tidak diset sleeping.
+- **Build fails with `NEXT_PUBLIC_APP_ORIGIN and NEXT_PUBLIC_RP_ID are required`**: fill in both variables under Variables, then redeploy.
+- **Build fails with `must use https://`**: `NEXT_PUBLIC_APP_ORIGIN` must be the public HTTPS URL, not `http://localhost`.
+- **Health check fails / 502**: make sure the container listens on `$PORT` (the Dockerfile runs `bun run start` on port 3000 and Railway can inject `PORT`), and that the healthcheck path is `/api/health`.
+- **`relayerConfigured: false`**: `RELAYER_API_KEY` is blank/wrong or `RELAYER_BASE_URL` is invalid.
+- **Passkey creation fails**: check that `NEXT_PUBLIC_APP_ORIGIN` and `NEXT_PUBLIC_RP_ID` match the HTTPS domain you opened, then rebuild.
+- **History does not appear after restart**: check the `/data` mount and `ROWTOP_INDEX_PATH`. If the index is lost, the server backfills from `NEXT_PUBLIC_DEPLOYMENT_LEDGER` while events are still within RPC retention; back up `loan-index.json` regularly.
+- **Application stops during the evaluation period**: check Railway credit/plan and make sure the service is not set to sleep.
 
-## Verifikasi lokal tanpa Docker
+## Local verification without Docker
 
-Jika Docker tidak tersedia di mesin lokal, minimal validasi build frontend:
+If Docker is unavailable on the local machine, at minimum validate the frontend build:
 
 ```sh
 cd frontend
@@ -91,7 +91,7 @@ NEXT_PUBLIC_RP_ID=rowtop.example.com \
 bun run build
 ```
 
-Build Railway memakai perintah yang sama (`bun install --frozen-lockfile` dan `bun run build`). Dengan Docker terpasang, image yang sama dapat diuji lokal:
+The Railway build uses the same commands (`bun install --frozen-lockfile` and `bun run build`). With Docker installed, the same image can be tested locally:
 
 ```sh
 docker build \

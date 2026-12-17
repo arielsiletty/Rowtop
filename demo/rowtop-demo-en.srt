@@ -1,0 +1,79 @@
+1
+00:00:00,350 --> 00:00:03,950
+Rowtop is a private loan agreement on Stellar testnet.
+
+2
+00:00:04,150 --> 00:00:07,850
+Borrow in grams of gold. Repay in testnet USDC.
+
+3
+00:00:07,950 --> 00:00:09,300
+Three simple steps.
+
+4
+00:00:09,450 --> 00:00:12,000
+Make a passkey wallet, no seed phrase.
+
+5
+00:00:12,150 --> 00:00:15,350
+Propose and fund a gram loan at the live gold price.
+
+6
+00:00:15,550 --> 00:00:17,850
+Then repay in testnet USDC.
+
+7
+00:00:17,950 --> 00:00:20,100
+Every event is verified on-chain.
+
+8
+00:00:20,150 --> 00:00:22,050
+This is the English interface.
+
+9
+00:00:22,200 --> 00:00:24,550
+The home page shows live gold pricing,
+
+10
+00:00:24,850 --> 00:00:28,850
+and How It Works explains passkey security and on-chain proof.
+
+11
+00:00:33,000 --> 00:00:35,450
+The wallet manages passkey accounts.
+
+12
+00:00:35,700 --> 00:00:37,850
+Loan history lists every agreement.
+
+13
+00:00:38,000 --> 00:00:41,650
+Loan number five shows a completed cycle:
+
+14
+00:00:41,800 --> 00:00:43,950
+five grams funded, partially repaid in testnet USDC,
+
+15
+00:00:44,050 --> 00:00:44,950
+then forgiven,
+
+16
+00:00:45,000 --> 00:00:46,550
+with zero grams remaining.
+
+17
+00:00:49,300 --> 00:00:52,250
+The new loan form starts the next agreement.
+
+18
+00:00:53,350 --> 00:00:56,950
+Rowtop. Borrow in grams. Repay in USDC.
+
+19
+00:00:57,300 --> 00:00:59,100
+Try the testnet demo on GitHub.
+
+20
+00:00:59,350 --> 00:01:03,200
+Testnet only: no real money, interest, fees, or collateral.

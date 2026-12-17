@@ -1,0 +1,35 @@
+[Script Info]
+Title: Rowtop - English Demo
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Caption,DejaVu Sans,38,&H00FFFFFF,&H00FFFFFF,&H26141210,&H26141210,-1,0,0,0,100,100,0.3,0,3,12,0,2,100,100,30,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:03.95,Caption,,0,0,0,,Rowtop is a private loan agreement on Stellar testnet.
+Dialogue: 0,0:00:04.15,0:00:07.85,Caption,,0,0,0,,Borrow in grams of gold. Repay in testnet USDC.
+Dialogue: 0,0:00:07.95,0:00:09.30,Caption,,0,0,0,,Three simple steps.
+Dialogue: 0,0:00:09.45,0:00:12.00,Caption,,0,0,0,,Make a passkey wallet, no seed phrase.
+Dialogue: 0,0:00:12.15,0:00:15.35,Caption,,0,0,0,,Propose and fund a gram loan at the live gold price.
+Dialogue: 0,0:00:15.55,0:00:17.85,Caption,,0,0,0,,Then repay in testnet USDC.
+Dialogue: 0,0:00:17.95,0:00:20.10,Caption,,0,0,0,,Every event is verified on-chain.
+Dialogue: 0,0:00:20.15,0:00:22.05,Caption,,0,0,0,,This is the English interface.
+Dialogue: 0,0:00:22.20,0:00:24.55,Caption,,0,0,0,,The home page shows live gold pricing,
+Dialogue: 0,0:00:24.85,0:00:28.85,Caption,,0,0,0,,and How It Works explains passkey security and on-chain proof.
+Dialogue: 0,0:00:33.00,0:00:35.45,Caption,,0,0,0,,The wallet manages passkey accounts.
+Dialogue: 0,0:00:35.70,0:00:37.85,Caption,,0,0,0,,Loan history lists every agreement.
+Dialogue: 0,0:00:38.00,0:00:41.65,Caption,,0,0,0,,Loan number five shows a completed cycle:
+Dialogue: 0,0:00:41.80,0:00:43.95,Caption,,0,0,0,,five grams funded, partially repaid in testnet USDC,
+Dialogue: 0,0:00:44.05,0:00:44.95,Caption,,0,0,0,,then forgiven,
+Dialogue: 0,0:00:45.00,0:00:46.55,Caption,,0,0,0,,with zero grams remaining.
+Dialogue: 0,0:00:49.30,0:00:52.25,Caption,,0,0,0,,The new loan form starts the next agreement.
+Dialogue: 0,0:00:53.35,0:00:56.95,Caption,,0,0,0,,Rowtop. Borrow in grams. Repay in USDC.
+Dialogue: 0,0:00:57.30,0:00:59.10,Caption,,0,0,0,,Try the testnet demo on GitHub.
+Dialogue: 0,0:00:59.35,0:01:03.20,Caption,,0,0,0,,Testnet only: no real money, interest, fees, or collateral.
