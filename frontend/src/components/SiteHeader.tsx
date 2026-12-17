@@ -31,10 +31,19 @@ export default function SiteHeader() {
       </a>
       <header className="header">
         <Link className="identity" href="/" onClick={() => setMenuOpen(false)}>
-          <strong>
-            row<span>top</span>
-          </strong>
-          <span>{copy.brandTag}</span>
+          <img
+            className="brand-logo"
+            src="/assets/rowtop-logo.png"
+            alt=""
+            width={44}
+            height={43}
+          />
+          <span className="identity-text">
+            <strong>
+              row<span>top</span>
+            </strong>
+            <span>{copy.brandTag}</span>
+          </span>
         </Link>
         <nav
           id="primary-nav"

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/assets/rowtop-logo.png" alt="Rowtop logo" width="120" />
+</p>
+
 # Rowtop
 
 **Borrow in grams. Repay in USDC.**

@@ -193,6 +193,20 @@ input:focus-visible {
 
 .identity {
   display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.brand-logo {
+  display: block;
+  flex: 0 0 auto;
+  width: 44px;
+  height: auto;
+}
+
+.identity-text {
+  display: flex;
   align-items: baseline;
   gap: 10px;
   white-space: nowrap;
@@ -207,7 +221,7 @@ input:focus-visible {
   color: var(--td-color-signature);
 }
 
-.identity > span {
+.identity-text > span {
   color: var(--muted);
   font-size: 13px;
 }
@@ -294,6 +308,13 @@ input:focus-visible {
 .hero-scene {
   max-width: 1280px;
   margin: auto;
+}
+
+.hero-mark {
+  display: block;
+  width: clamp(64px, 8vw, 92px);
+  height: auto;
+  margin: 0 auto 10px;
 }
 
 .hero-eyebrow {
@@ -1201,11 +1222,22 @@ footer {
 }
 
 .footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font: 800 27px var(--display);
   letter-spacing: -1.4px;
 }
 
-.footer-brand span {
+.footer-logo {
+  width: 34px;
+}
+
+.footer-wordmark {
+  display: inline-block;
+}
+
+.footer-brand .brand-accent {
   color: var(--td-color-signature);
 }
 
@@ -1607,7 +1639,7 @@ footer small {
     font-size: 13px;
   }
 
-  .identity > span {
+  .identity-text > span {
     display: none;
   }
 
@@ -1659,13 +1691,20 @@ footer small {
     gap: var(--td-space-20);
   }
 
+  .identity {
+    gap: 8px;
+  }
+
+  .brand-logo {
+    width: 36px;
+  }
+
   .identity strong {
     font-size: 27px;
   }
 
-  .identity > span {
-    display: block;
-    font-size: 12px;
+  .identity-text > span {
+    display: none;
   }
 
   .menu-toggle {

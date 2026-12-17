@@ -9,7 +9,16 @@ export default function SiteFooter() {
   return (
     <footer className="wrap">
       <Link className="footer-brand" href="/">
-        row<span style={{ color: "var(--td-color-signature)" }}>top</span>
+        <img
+          className="brand-logo footer-logo"
+          src="/assets/rowtop-logo.png"
+          alt=""
+          width={34}
+          height={33}
+        />
+        <span className="footer-wordmark">
+          row<span className="brand-accent">top</span>
+        </span>
       </Link>
       <div className="footer-links">
         <Link href="/cara-kerja">{copy.navHow}</Link>

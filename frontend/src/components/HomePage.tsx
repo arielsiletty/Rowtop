@@ -12,6 +12,14 @@ export default function HomePage() {
     <main id="konten">
       <section className="hero" id="beranda">
         <div className="hero-scene">
+          <img
+            className="hero-mark"
+            src="/assets/rowtop-logo.png"
+            alt=""
+            width={92}
+            height={89}
+            fetchPriority="high"
+          />
           <p className="hero-eyebrow">{copy.heroEyebrow}</p>
           <h1>
             {copy.heroTitleA}
