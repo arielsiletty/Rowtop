@@ -2,6 +2,8 @@
 
 This guide runs the Rowtop frontend on **Railway** without a custom domain. Railway provides a public HTTPS URL in the form `https://<service-name>.up.railway.app` that judges can open without a Railway account.
 
+**Current public deployment:** <https://rowtop-production.up.railway.app> (service `rowtop-production`, branch `main`). The production app origin and WebAuthn RP ID are `https://rowtop-production.up.railway.app` / `rowtop-production.up.railway.app`. Keep this domain stable once demo passkey wallets have been created.
+
 Rowtop requires **one instance** because the history index writes a persistent JSON file and the relayer rate limiter/idempotency cache live in process memory. Do not scale to multiple replicas.
 
 ## Prerequisites

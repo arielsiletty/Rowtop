@@ -16,11 +16,14 @@ A 1:03.9 SaaS-style walkthrough with English voiceover and burned-in English sub
 
 Local copy: [`demo/rowtop-demo-en.mp4`](demo/rowtop-demo-en.mp4) · [SRT captions](demo/rowtop-demo-en.srt) · [production notes](demo/README.md)
 
+**Live app:** [rowtop-production.up.railway.app](https://rowtop-production.up.railway.app)
+
 **Quick links:** [Run locally](#running-the-frontend-and-index) · [Demo and QA evidence](#testnet-demo-videos-and-qa-evidence) · [Contract ABI](#contract-abi) · [Deployment data](deployments/testnet.md) · [Railway guide](deploy/railway.md)
 
 ## Release summary
 
 - **MVP:** private loans denominated in grams of gold (µg in the contract) on Stellar testnet. The lender disburses testnet USDC at the Reflector XAU execution price; the borrower repays testnet USDC and sees the grams reduced, remaining debt, price data, and transaction hashes. The wallet uses WebAuthn passkeys through Passkey Kit and the OpenZeppelin Channels testnet relayer. There is no browser extension, seed phrase, interest, penalty, fee, collateral, or real money.
+- **Live app:** <https://rowtop-production.up.railway.app> — deployed on Railway as a single instance. `/api/health` reports `ok: true`, `network: "testnet"`, matching `appOrigin`/`rpId`, and `relayerConfigured: true`.
 - **Primary demo deployment (Stellar testnet):** Rowtop contract `CDKWC5RSF4J6ZFL3II2ASPDE7WTPAEAQYKJQBRF3AU7N3733DCWOFULD`, deployment ledger `6281232`; Reflector XAU oracle `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` with `max_age = 900` seconds; Circle USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. Full public data is in [`deployments/testnet.md`](deployments/testnet.md).
 - **Demo videos:** the English explainer above, plus the legacy [Indonesian-captioned end-to-end walkthrough (2:07)](demo/rowtop-demo.mp4). Chapters and production details are in [`demo/README.md`](demo/README.md).
 - **QA results:** onboarding a new user through loan approval took **57.34 seconds** (target ≤ 2 minutes). The full two-wallet browser flow for 5 g → 100 USDC repayment → forgiveness passed on loan #4 (5 `SUCCESS` transactions, `Repaid` status, 0 µg remaining, matching events and balances). All mandatory tests and mobile/desktop smoke tests passed; public evidence is in [`deployments/testnet.md`](deployments/testnet.md) and [Testnet demo, videos, and QA evidence](#testnet-demo-videos-and-qa-evidence).
@@ -168,11 +171,11 @@ Price simulation runs in a **separate mock oracle environment**, not against the
 - The Reflector XAU feed can become stale outside market hours or on weekends; demos must be recorded on weekdays with a fresh feed. Test USDC requires a faucet/trustline-funded `G…` account; `C…` contract wallets receive USDC via SAC transfers from that account.
 - The history index is a persistent JSON file copy with a single-process scheduler; multi-instance deployments need coordination or shared storage. Events that leave RPC retention before indexing require an external archive; the UI warns about coverage gaps.
 - Relayer rate limits and idempotency are held in process memory; restarting clears that state. The server-side relayer key must be available to submit passkey transactions.
-- The demo currently runs locally as described above, the English explainer is available on [YouTube](https://youtu.be/yvSpAGlCxII), and both video files are in the repo; no public application hosting URL is configured yet. Public repo/demo access verification and submission are awaiting the owner.
+- The demo is live at [rowtop-production.up.railway.app](https://rowtop-production.up.railway.app), can also run locally as described above, and the English explainer is available on [YouTube](https://youtu.be/yvSpAGlCxII). Passkeys are bound to this Railway origin, so a future custom domain would require new wallets. Public repo/demo access verification and submission are awaiting the owner.
 
 ### Submission status
 
-- P0 features are frozen after release checks and demo videos.
+- P0 features are frozen after release checks and demo videos. The public Railway app is deployed and health-checked.
 - **Awaiting owner action (not yet confirmed):** link the GitHub repository on the Stellar Passport builder profile, confirm the repo/demo are accessible to judges, verify the official deadline on the organizer page, then submit to the DeFi & Savings category and save the confirmation. The PRD schedules submission by **20 December 2026**; the official deadline could not be verified from this environment and must be checked again at submission time.
 - Official submission status remains **pending** until the owner confirms completion.
 
