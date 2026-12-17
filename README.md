@@ -1,13 +1,28 @@
 # Rowtop
 
-Rowtop records private gold-gram loans with testnet USDC disbursement and repayment on Stellar. A Soroban contract supports the full loan lifecycle from proposal through payoff, including cancellation before funding and forgiveness after funding.
+**Borrow in grams. Repay in USDC.**
+
+Rowtop records private gold-gram loans on Stellar testnet. The lender disburses testnet USDC at the live Reflector XAU price, and the borrower repays in testnet USDC while the Soroban contract tracks the remaining debt in micrograms of gold. Passkey wallets replace seed phrases, and the full lifecycle—proposal, acceptance, funding, repayment, forgiveness, and cancellation—settles on-chain.
+
+![Stellar testnet](https://img.shields.io/badge/network-Stellar%20testnet-7B61FF)
+![Soroban contract](https://img.shields.io/badge/contract-Soroban-0EA5E9)
+![Next.js 16](https://img.shields.io/badge/frontend-Next.js%2016-000000)
+
+[![Watch the Rowtop English explainer on YouTube](demo/rowtop-demo-en-thumbnail.jpg)](https://youtu.be/yvSpAGlCxII)
+
+### ▶ [Watch the English explainer and product walkthrough on YouTube](https://youtu.be/yvSpAGlCxII)
+
+A 1:03.9 SaaS-style walkthrough with English voiceover and burned-in English subtitles: the problem, how the loan works, the live product UI, and the testnet-only scope.
+
+Local copy: [`demo/rowtop-demo-en.mp4`](demo/rowtop-demo-en.mp4) · [SRT captions](demo/rowtop-demo-en.srt) · [production notes](demo/README.md)
+
+**Quick links:** [Run locally](#running-the-frontend-and-index) · [Demo and QA evidence](#testnet-demo-videos-and-qa-evidence) · [Contract ABI](#contract-abi) · [Deployment data](deployments/testnet.md) · [Railway guide](deploy/railway.md)
 
 ## Release summary
 
 - **MVP:** private loans denominated in grams of gold (µg in the contract) on Stellar testnet. The lender disburses testnet USDC at the Reflector XAU execution price; the borrower repays testnet USDC and sees the grams reduced, remaining debt, price data, and transaction hashes. The wallet uses WebAuthn passkeys through Passkey Kit and the OpenZeppelin Channels testnet relayer. There is no browser extension, seed phrase, interest, penalty, fee, collateral, or real money.
-- **English explainer and demo (1:03.9, English voiceover and burned-in English captions):** [Watch on YouTube](https://youtu.be/yvSpAGlCxII) or download [`demo/rowtop-demo-en.mp4`](demo/rowtop-demo-en.mp4), with sidecar captions [`demo/rowtop-demo-en.srt`](demo/rowtop-demo-en.srt). See [`demo/README.md`](demo/README.md) for chapters and production details.
-- **Legacy Indonesian-captioned walkthrough (2:07):** [`demo/rowtop-demo.mp4`](demo/rowtop-demo.mp4).
 - **Primary demo deployment (Stellar testnet):** Rowtop contract `CDKWC5RSF4J6ZFL3II2ASPDE7WTPAEAQYKJQBRF3AU7N3733DCWOFULD`, deployment ledger `6281232`; Reflector XAU oracle `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` with `max_age = 900` seconds; Circle USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. Full public data is in [`deployments/testnet.md`](deployments/testnet.md).
+- **Demo videos:** the English explainer above, plus the legacy [Indonesian-captioned end-to-end walkthrough (2:07)](demo/rowtop-demo.mp4). Chapters and production details are in [`demo/README.md`](demo/README.md).
 - **QA results:** onboarding a new user through loan approval took **57.34 seconds** (target ≤ 2 minutes). The full two-wallet browser flow for 5 g → 100 USDC repayment → forgiveness passed on loan #4 (5 `SUCCESS` transactions, `Repaid` status, 0 µg remaining, matching events and balances). All mandatory tests and mobile/desktop smoke tests passed; public evidence is in [`deployments/testnet.md`](deployments/testnet.md) and [Testnet demo, videos, and QA evidence](#testnet-demo-videos-and-qa-evidence).
 - **Submission status:** P0 features are frozen. Linking the repository on the Stellar Passport builder profile, confirming public repo/demo access, and final submission are waiting for the owner's accounts; see [Submission status](#submission-status).
 
@@ -158,7 +173,7 @@ Price simulation runs in a **separate mock oracle environment**, not against the
 ### Submission status
 
 - P0 features are frozen after release checks and demo videos.
-- **Awaiting owner action (not yet confirmed):** set the GitHub default branch to `main` and delete the old `frontendv2` branch (both currently point to `a42ccb6`), link the GitHub repository on the Stellar Passport builder profile, confirm the repo/demo are accessible to judges, verify the official deadline on the organizer page, then submit to the DeFi & Savings category and save the confirmation. The PRD schedules submission by **20 December 2026**; the official deadline could not be verified from this environment and must be checked again at submission time.
+- **Awaiting owner action (not yet confirmed):** link the GitHub repository on the Stellar Passport builder profile, confirm the repo/demo are accessible to judges, verify the official deadline on the organizer page, then submit to the DeFi & Savings category and save the confirmation. The PRD schedules submission by **20 December 2026**; the official deadline could not be verified from this environment and must be checked again at submission time.
 - Official submission status remains **pending** until the owner confirms completion.
 
 ## Contract build and tests

@@ -1,5 +1,9 @@
 # Rowtop demo videos
 
+[![Watch the Rowtop English explainer on YouTube](rowtop-demo-en-thumbnail.jpg)](https://youtu.be/yvSpAGlCxII)
+
+**[▶ Watch the English explainer and product walkthrough on YouTube](https://youtu.be/yvSpAGlCxII)**
+
 This directory contains two Rowtop walkthroughs:
 
 - [Watch the English explainer on YouTube](https://youtu.be/yvSpAGlCxII) — **English explainer and product walkthrough (1:03.9)**, with English voiceover, burned-in English subtitles, and sidecar captions [`rowtop-demo-en.srt`](rowtop-demo-en.srt). Local file: [`rowtop-demo-en.mp4`](rowtop-demo-en.mp4).
