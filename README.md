@@ -29,7 +29,7 @@ Local copy: [`demo/rowtop-demo-en.mp4`](demo/rowtop-demo-en.mp4) · [SRT caption
 - **MVP:** private loans denominated in grams of gold (µg in the contract) on Stellar testnet. The lender disburses testnet USDC at the Reflector XAU execution price; the borrower repays testnet USDC and sees the grams reduced, remaining debt, price data, and transaction hashes. The wallet uses WebAuthn passkeys through Passkey Kit and the OpenZeppelin Channels testnet relayer. There is no browser extension, seed phrase, interest, penalty, fee, collateral, or real money.
 - **Live app:** <https://rowtop-production.up.railway.app> — deployed on Railway as a single instance. `/api/health` reports `ok: true`, `network: "testnet"`, matching `appOrigin`/`rpId`, and `relayerConfigured: true`.
 - **Primary demo deployment (Stellar testnet):** Rowtop contract `CDKWC5RSF4J6ZFL3II2ASPDE7WTPAEAQYKJQBRF3AU7N3733DCWOFULD`, deployment ledger `6281232`; Reflector XAU oracle `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` with `max_age = 900` seconds; Circle USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. Full public data is in [`deployments/testnet.md`](deployments/testnet.md).
-- **Demo videos:** the English explainer above, plus the legacy [Indonesian-captioned end-to-end walkthrough (2:07)](demo/rowtop-demo.mp4). Chapters and production details are in [`demo/README.md`](demo/README.md).
+- **Demo videos:** the [two-minute English explainer](demo/rowtop-explainer-2min-en.mp4) (EffectCraft, English voiceover and burned-in captions), the English walkthrough above, plus the legacy [Indonesian-captioned end-to-end walkthrough (2:07)](demo/rowtop-demo.mp4). Chapters and production details are in [`demo/README.md`](demo/README.md).
 - **QA results:** onboarding a new user through loan approval took **57.34 seconds** (target ≤ 2 minutes). The full two-wallet browser flow for 5 g → 100 USDC repayment → forgiveness passed on loan #4 (5 `SUCCESS` transactions, `Repaid` status, 0 µg remaining, matching events and balances). All mandatory tests and mobile/desktop smoke tests passed; public evidence is in [`deployments/testnet.md`](deployments/testnet.md) and [Testnet demo, videos, and QA evidence](#testnet-demo-videos-and-qa-evidence).
 - **Submission status:** P0 features are frozen. Linking the repository on the Stellar Passport builder profile, confirming public repo/demo access, and final submission are waiting for the owner's accounts; see [Submission status](#submission-status).
 
@@ -115,6 +115,20 @@ The Reflector oracle provides the XAU feed through the SEP-40 `lastprice(Other("
 | 00:36 | Loan #5: completed cycle, 0.0000 g remaining, and five verified on-chain events. |
 | 00:49 | New loan form. |
 | 00:53 | Outro: testnet-only disclaimer and repository URL. |
+
+**Two-minute English explainer:** [`demo/rowtop-explainer-2min-en.mp4`](demo/rowtop-explainer-2min-en.mp4) runs exactly **2:00.0** (1920×1080, H.264, 30 fps, AAC stereo 48 kHz) in a clean SaaS style: plain background, one message per scene, and only gentle fade, slide, and zoom motion. Nine EffectCraft compositions (problem, product intro, four features with zoomed live-UI screenshots, three steps, and outro) are in the editable project [`demo/effectcraft/rowtop-explainer-2min.ecproj`](demo/effectcraft/rowtop-explainer-2min.ecproj), with crop assets in [`demo/effectcraft/assets-2min/`](demo/effectcraft/assets-2min/). The English voiceover was generated with Fish Audio and mixed per scene; burned-in English captions are in [`demo/rowtop-explainer-2min-en.srt`](demo/rowtop-explainer-2min-en.srt) / [`demo/rowtop-explainer-2min-en.ass`](demo/rowtop-explainer-2min-en.ass). Screenshots were recaptured from the live English UI on 18 December 2026; the Feature 01 crop shows the live price `118.0152452 USDC/g` (price age 110 seconds at capture).
+
+| Time | Scene |
+| --- | --- |
+| 00:00 | Opening question: inflation quietly shrinks what a repayment buys back. |
+| 00:10 | The everyday problem: fixed amounts lose value over time. |
+| 00:25 | Meet Rowtop: logo intro — borrow in grams, repay in USDC. |
+| 00:40 | Feature 01: loans written in gold grams, with the live Reflector price. |
+| 00:52 | Feature 02: passkey wallet — no seed phrase, no extension. |
+| 01:05 | Feature 03: full loan lifecycle on-chain (Loan #5, Repaid). |
+| 01:17 | Feature 04: every step leaves a verifiable record (events and hashes). |
+| 01:30 | How it works: three simple steps. |
+| 01:45 | Outro: debt stays honest in gold; live app call to action (Testnet only). |
 
 **Legacy Indonesian-captioned walkthrough:** [`demo/rowtop-demo.mp4`](demo/rowtop-demo.mp4) runs **2:07** (1440×900, H.264, 25 fps, no audio, Indonesian step captions) and was recorded on Thursday, 17 December 2026, 04:50–04:54 WIT (16 December 2026, 19:50–19:54 UTC) during a fresh Reflector XAU feed window. The XAU price during recording was `3690.02 USD/ozt` (raw price `369002034817566606`, 14 decimals, tick `1797450600`; 189 seconds old at funding and 219 seconds old at repayment, below the 900-second limit). The live feed price may differ when you run it again.
 

@@ -1,0 +1,42 @@
+[Script Info]
+Title: Rowtop explainer 2min EN
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,36,&H00FFFFFF,&H0000FFFF,&H90000000,&H90000000,-1,0,0,0,100,100,0,0,3,14,0,2,70,70,38,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.40,0:00:04.92,Default,,0,0,0,,Ever lent money to a friend, then watched inflation quietly shrink what
+Dialogue: 0,0:00:04.92,0:00:05.62,Default,,0,0,0,,comes back?
+Dialogue: 0,0:00:05.62,0:00:08.80,Default,,0,0,0,,The amount stays the same, but its value does not.
+Dialogue: 0,0:00:10.40,0:00:13.34,Default,,0,0,0,,Everyday lending has the same problem.
+Dialogue: 0,0:00:13.34,0:00:19.00,Default,,0,0,0,,You agree on a number, wait weeks or months, and hope the repayment still
+Dialogue: 0,0:00:19.00,0:00:20.86,Default,,0,0,0,,buys what it did before.
+Dialogue: 0,0:00:20.86,0:00:23.80,Default,,0,0,0,,Cash savings face the same quiet risk.
+Dialogue: 0,0:00:25.40,0:00:26.37,Default,,0,0,0,,Meet Rowtop.
+Dialogue: 0,0:00:26.37,0:00:31.94,Default,,0,0,0,,It records private loans in grams of gold, then settles repayments in
+Dialogue: 0,0:00:31.94,0:00:33.88,Default,,0,0,0,,testnet USDC on Stellar.
+Dialogue: 0,0:00:33.88,0:00:38.80,Default,,0,0,0,,The debt stays measured in gold, not in a shrinking currency.
+Dialogue: 0,0:00:40.40,0:00:42.69,Default,,0,0,0,,First, every loan is written in grams.
+Dialogue: 0,0:00:42.69,0:00:47.20,Default,,0,0,0,,Rowtop checks the live gold price from the Reflector oracle, shows the USDC
+Dialogue: 0,0:00:47.20,0:00:51.30,Default,,0,0,0,,estimate, and protects repayment with a minimum grams-removed limit.
+Dialogue: 0,0:00:52.90,0:00:55.53,Default,,0,0,0,,Second, your wallet is a passkey.
+Dialogue: 0,0:00:55.53,0:01:00.94,Default,,0,0,0,,There is no seed phrase to lose and no browser extension to install.
+Dialogue: 0,0:01:00.94,0:01:03.80,Default,,0,0,0,,You approve every action with a tap.
+Dialogue: 0,0:01:05.40,0:01:07.94,Default,,0,0,0,,Third, the whole loan lives on-chain.
+Dialogue: 0,0:01:07.94,0:01:11.30,Default,,0,0,0,,Propose, accept, fund, repay, forgive, or cancel.
+Dialogue: 0,0:01:11.30,0:01:16.30,Default,,0,0,0,,Each step is a Stellar transaction the contract checks before it settles.
+Dialogue: 0,0:01:17.90,0:01:20.38,Default,,0,0,0,,Fourth, every step leaves a record.
+Dialogue: 0,0:01:20.38,0:01:25.76,Default,,0,0,0,,Loan history shows each event, its status, and its transaction hash, so both
+Dialogue: 0,0:01:25.76,0:01:28.80,Default,,0,0,0,,sides can verify what happened at any time.
+Dialogue: 0,0:01:30.40,0:01:32.96,Default,,0,0,0,,Using Rowtop takes three steps.
+Dialogue: 0,0:01:32.96,0:01:35.20,Default,,0,0,0,,Create your passkey wallet.
+Dialogue: 0,0:01:35.20,0:01:39.75,Default,,0,0,0,,Propose a loan in grams and let the borrower accept it.
+Dialogue: 0,0:01:39.75,0:01:43.80,Default,,0,0,0,,Fund it, then repay in USDC as the balance falls.
+Dialogue: 0,0:01:45.40,0:01:52.48,Default,,0,0,0,,Rowtop keeps the debt honest in gold, while settlement stays simple in USDC.
+Dialogue: 0,0:01:52.48,0:01:55.46,Default,,0,0,0,,It runs on Stellar Testnet only.
+Dialogue: 0,0:01:55.46,0:01:57.69,Default,,0,0,0,,Try the live demo today.

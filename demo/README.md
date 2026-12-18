@@ -6,12 +6,36 @@
 
 **[▶ Watch the English explainer and product walkthrough on YouTube](https://youtu.be/yvSpAGlCxII)**
 
-This directory contains two Rowtop walkthroughs:
+This directory contains three Rowtop videos:
 
+- [`rowtop-explainer-2min-en.mp4`](rowtop-explainer-2min-en.mp4) — **two-minute English explainer (2:00.0)**, SaaS-style EffectCraft scenes with English voiceover and burned-in English subtitles, plus sidecar captions [`rowtop-explainer-2min-en.srt`](rowtop-explainer-2min-en.srt).
 - [Watch the English explainer on YouTube](https://youtu.be/yvSpAGlCxII) — **English explainer and product walkthrough (1:03.9)**, with English voiceover, burned-in English subtitles, and sidecar captions [`rowtop-demo-en.srt`](rowtop-demo-en.srt). Local file: [`rowtop-demo-en.mp4`](rowtop-demo-en.mp4).
 - [`rowtop-demo.mp4`](rowtop-demo.mp4) — legacy **Indonesian-captioned** end-to-end walkthrough (2:07), retained for reference.
 
 All contract addresses and public transaction evidence are in [`../deployments/testnet.md`](../deployments/testnet.md).
+
+## Two-minute English explainer
+
+File: [`rowtop-explainer-2min-en.mp4`](rowtop-explainer-2min-en.mp4) · SRT captions: [`rowtop-explainer-2min-en.srt`](rowtop-explainer-2min-en.srt) · ASS burn-in styling: [`rowtop-explainer-2min-en.ass`](rowtop-explainer-2min-en.ass) · EffectCraft project: [`effectcraft/rowtop-explainer-2min.ecproj`](effectcraft/rowtop-explainer-2min.ecproj) · screenshot crops: [`effectcraft/assets-2min/`](effectcraft/assets-2min/)
+
+- **Duration / format:** exactly **2:00.0** (120.0 seconds), 1920×1080, 30 fps, H.264 (CRF 18, `+faststart`), AAC stereo 48 kHz. SHA-256 `60e417b4bcb83989ed2888dbb6305b6992009c2b7a6354003dc1a3b9bb0b3bd1`.
+- **Style:** clean SaaS explainer — plain `#f8f8f2` background, brand ink `#20221f` and coral `#f45b69`/`#a82b3f`, Inter type, one message per scene (headline ≤ 8 words), and only gentle fade, slide, and slow zoom motion. No 3D, glitch, or particles.
+- **Motion graphics:** nine EffectCraft compositions in one editable project (`OpeningProblem`, `DailyProblem`, `MeetRowtop`, `F1Grams`, `F2Passkey`, `F3Lifecycle`, `F4History`, `HowItWorksSteps`, `OutroCTA`), each rendered at 1920×1080 / 30 fps and joined with 0.5 s crossfades via FFmpeg.
+- **Screenshots:** recaptured from the live English UI at <https://rowtop-production.up.railway.app> (1920×1080, English locale) on 18 December 2026 and cropped to the relevant detail (current gold price, wallet card, Loan #5 summary, and Funded/Repayment events). The Feature 01 crop shows the fresh live price `118.0152452 USDC/g` (price age 110 seconds at capture); feed prices change over time.
+- **Audio:** English voiceover generated with Fish Audio (`Japan Fluttershy`, `100ce8f2105e4f39953337433bedf4c1`, `s3-pro`, English), nine scene segments (~247 words total script) fitted to their scenes with per-segment `atempo`/`loudnorm` and mixed at 48 kHz stereo (mean −16.8 dB, peak −4.4 dB). The first generated segment was verified by transcription before generating the rest.
+- **Captions:** 30 single-line English cues burned into the video, with matching SRT sidecar and ASS styling.
+
+| Time | Chapter |
+| --- | --- |
+| 00:00 | Opening question: has inflation quietly eaten your repayment? |
+| 00:10 | The everyday problem: fixed amounts lose value over time. |
+| 00:25 | Meet Rowtop: logo intro — borrow in grams, repay in USDC. |
+| 00:40 | Feature 01: loans written in gold grams (live price screenshot, slow zoom). |
+| 00:52 | Feature 02: passkey wallet — no seed phrase (wallet screenshot). |
+| 01:05 | Feature 03: full loan lifecycle on-chain (Loan #5 screenshot). |
+| 01:17 | Feature 04: every step leaves a record (Funded/Repayment events and hashes). |
+| 01:30 | How it works: three simple steps. |
+| 01:45 | Outro: debt stays honest in gold; live app call to action (Testnet only). |
 
 ## English explainer and product walkthrough
 
